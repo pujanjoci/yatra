@@ -14,11 +14,13 @@ import type {
   CityId,
   DestinationPlace,
   FlightBookingRecord,
+  HelicopterBookingRecord,
   HotelBookingRecord,
   ItineraryDay,
   ItineraryItem,
   Trip,
   UnifiedSearchQuery,
+  VehicleRentalBookingRecord,
 } from "@/lib/types";
 import { CITIES } from "@/lib/data/cities";
 import { getPlacesByCity } from "@/lib/data/destinations";
@@ -64,7 +66,11 @@ function readClientStore(): PersistedState {
       const parsed = JSON.parse(raw) as Partial<PersistedState>;
       if (parsed && Array.isArray(parsed.trips) && parsed.trips.length > 0) {
         clientCache = {
-          trips: parsed.trips,
+          trips: parsed.trips.map((t) => ({
+            ...t,
+            helicopterBookings: t.helicopterBookings ?? [],
+            vehicleBookings: t.vehicleBookings ?? [],
+          })),
           activeTripId: parsed.activeTripId || parsed.trips[0].id,
           searchQuery: parsed.searchQuery || DEFAULT_SEARCH,
           theme:
@@ -169,6 +175,14 @@ interface TripContextValue {
     targetTripId?: string
   ) => void;
   addHotelBooking: (booking: HotelBookingRecord, targetTripId?: string) => void;
+  addHelicopterBooking: (
+    booking: HelicopterBookingRecord,
+    targetTripId?: string
+  ) => void;
+  addVehicleBooking: (
+    booking: VehicleRentalBookingRecord,
+    targetTripId?: string
+  ) => void;
   toggleSavedPlace: (placeId: string, city?: CityId) => void;
   addPlaceToItinerary: (place: DestinationPlace, dayNumber: number) => void;
   addCustomItineraryItem: (
@@ -539,6 +553,119 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
         };
       });
       showToast(`Reserved ${booking.hotelName} (${booking.confirmationCode})`);
+    },
+    [showToast]
+  );
+
+  const addHelicopterBooking = useCallback(
+    (booking: HelicopterBookingRecord, targetTripId?: string) => {
+      const destCity = booking.destinationCity;
+      writeClientStore((prev) => {
+        const target =
+          prev.trips.find((t) => t.id === (targetTripId ?? prev.activeTripId)) ??
+          prev.trips[0];
+        if (target && target.status === "upcoming") {
+          return {
+            ...prev,
+            trips: prev.trips.map((t) =>
+              t.id === target.id
+                ? {
+                    ...t,
+                    helicopterBookings: [
+                      booking,
+                      ...(t.helicopterBookings ?? []),
+                    ],
+                  }
+                : t
+            ),
+          };
+        }
+        const cityInfo = CITIES[destCity];
+        const newTrip: Trip = {
+          id: `trip-${Date.now()}`,
+          title: `${cityInfo.name} Air Charter`,
+          origin: booking.departureCity,
+          destination: destCity,
+          startDate: booking.flightDate,
+          endDate: addDaysToIso(booking.flightDate, 2),
+          travelers: booking.passengers,
+          status: "upcoming",
+          coverImage: cityInfo.heroImage,
+          busBookings: [],
+          flightBookings: [],
+          hotelBookings: [],
+          helicopterBookings: [booking],
+          vehicleBookings: [],
+          savedPlaceIds: [],
+          itineraryDays: [1, 2].map((d) => ({
+            dayNumber: d,
+            date: addDaysToIso(booking.flightDate, d - 1),
+            title: `Day ${d} in ${cityInfo.name}`,
+            items: [],
+          })),
+        };
+        return {
+          ...prev,
+          activeTripId: newTrip.id,
+          trips: [newTrip, ...prev.trips],
+        };
+      });
+      showToast(`Helicopter charter ${booking.referenceCode} saved to your trip`);
+    },
+    [showToast]
+  );
+
+  const addVehicleBooking = useCallback(
+    (booking: VehicleRentalBookingRecord, targetTripId?: string) => {
+      const city = booking.city;
+      writeClientStore((prev) => {
+        const target =
+          prev.trips.find((t) => t.id === (targetTripId ?? prev.activeTripId)) ??
+          prev.trips[0];
+        if (target && target.status === "upcoming") {
+          return {
+            ...prev,
+            trips: prev.trips.map((t) =>
+              t.id === target.id
+                ? {
+                    ...t,
+                    vehicleBookings: [booking, ...(t.vehicleBookings ?? [])],
+                  }
+                : t
+            ),
+          };
+        }
+        const cityInfo = CITIES[city];
+        const newTrip: Trip = {
+          id: `trip-${Date.now()}`,
+          title: `${cityInfo.name} Overland`,
+          origin: city,
+          destination: city,
+          startDate: booking.pickupDate,
+          endDate: booking.returnDate,
+          travelers: 2,
+          status: "upcoming",
+          coverImage: cityInfo.heroImage,
+          busBookings: [],
+          flightBookings: [],
+          hotelBookings: [],
+          helicopterBookings: [],
+          vehicleBookings: [booking],
+          savedPlaceIds: [],
+          itineraryDays: [1, 2].map((d) => ({
+            dayNumber: d,
+            date: addDaysToIso(booking.pickupDate, d - 1),
+            title: `Day ${d} in ${cityInfo.name}`,
+            items: [],
+          })),
+        };
+        return {
+          ...prev,
+          activeTripId: newTrip.id,
+          trips: [newTrip, ...prev.trips],
+        };
+      });
+      showToast(`Vehicle ${booking.vehicleName} (${booking.referenceCode}) added`);
     },
     [showToast]
   );
@@ -959,6 +1086,8 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
       addBusBooking,
       addFlightBooking,
       addHotelBooking,
+      addHelicopterBooking,
+      addVehicleBooking,
       toggleSavedPlace,
       addPlaceToItinerary,
       addCustomItineraryItem,
@@ -988,6 +1117,8 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
       addBusBooking,
       addFlightBooking,
       addHotelBooking,
+      addHelicopterBooking,
+      addVehicleBooking,
       toggleSavedPlace,
       addPlaceToItinerary,
       addCustomItineraryItem,

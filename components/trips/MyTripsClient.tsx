@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
+  AirplaneInFlight,
   AirplaneTilt,
   ArrowRight,
   Bed,
@@ -71,6 +72,14 @@ export function MyTripsClient() {
       (s, f) => s + f.totalPriceNpr,
       0
     );
+    const heliCost = (selectedTrip.helicopterBookings ?? []).reduce(
+      (s, h) => s + h.totalPriceNpr,
+      0
+    );
+    const vehicleCost = (selectedTrip.vehicleBookings ?? []).reduce(
+      (s, v) => s + v.totalPriceNpr,
+      0
+    );
     const hotelCost = selectedTrip.hotelBookings.reduce(
       (s, h) => s + h.totalPriceNpr,
       0
@@ -84,11 +93,12 @@ export function MyTripsClient() {
         ),
       0
     );
+    const transportTotal = busCost + flightCost + heliCost + vehicleCost;
     return {
-      transport: busCost + flightCost,
+      transport: transportTotal,
       hotel: hotelCost,
       activities: activityCost,
-      total: busCost + flightCost + hotelCost + activityCost,
+      total: transportTotal + hotelCost + activityCost,
     };
   }, [selectedTrip]);
 
@@ -256,26 +266,112 @@ export function MyTripsClient() {
             <div className="lg:col-span-7 space-y-8">
               {/* Transport Bookings */}
               <section className="space-y-3">
-                <div className="flex items-baseline justify-between">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h3 className="font-display text-base font-semibold text-ink">
-                    Transport
+                    Transport, charters & rentals
                   </h3>
-                  <Link
-                    href={`/travel?origin=${selectedTrip.origin}&destination=${selectedTrip.destination}&date=${selectedTrip.startDate}`}
-                    className="text-xs font-medium text-brand hover:underline"
-                  >
-                    Add bus or flight
-                  </Link>
+                  <div className="flex items-center gap-3 text-xs font-medium">
+                    <Link
+                      href={`/travel?origin=${selectedTrip.origin}&destination=${selectedTrip.destination}&date=${selectedTrip.startDate}`}
+                      className="text-brand hover:underline"
+                    >
+                      + Bus / flight
+                    </Link>
+                    <Link
+                      href="/helicopters"
+                      className="text-brand hover:underline"
+                    >
+                      + Helicopter
+                    </Link>
+                    <Link
+                      href={`/rentals?city=${selectedTrip.destination}`}
+                      className="text-brand hover:underline"
+                    >
+                      + Vehicle
+                    </Link>
+                  </div>
                 </div>
 
                 {selectedTrip.busBookings.length === 0 &&
-                selectedTrip.flightBookings.length === 0 ? (
+                selectedTrip.flightBookings.length === 0 &&
+                (selectedTrip.helicopterBookings?.length ?? 0) === 0 &&
+                (selectedTrip.vehicleBookings?.length ?? 0) === 0 ? (
                   <EmptyState
                     title="No transport booked."
-                    description={`Search buses or flights from ${CITIES[selectedTrip.origin].name} to ${CITIES[selectedTrip.destination].name}.`}
+                    description={`Search buses, flights, helicopter charters, or vehicle rentals for ${CITIES[selectedTrip.destination].name}.`}
                   />
                 ) : (
                   <div className="rounded-xl border border-line bg-surface divide-y divide-line">
+                    {(selectedTrip.helicopterBookings ?? []).map((hl) => (
+                      <div
+                        key={hl.id}
+                        className="p-4 flex items-start gap-3.5 text-sm"
+                      >
+                        <span className="w-9 h-9 rounded-lg bg-brand-soft text-brand flex items-center justify-center shrink-0 mt-0.5">
+                          <AirplaneInFlight size={18} weight="duotone" />
+                        </span>
+                        <div className="flex-1 min-w-0 flex items-start justify-between gap-2">
+                          <div>
+                            <p className="font-semibold text-ink">
+                              {hl.tourTitle}
+                            </p>
+                            <p className="text-xs text-ink-secondary mt-0.5">
+                              <span className="font-mono">{hl.flightDate}</span>{" "}
+                              ·{" "}
+                              {hl.charterMode === "private"
+                                ? "Private charter"
+                                : `${hl.passengers} sharing ${hl.passengers === 1 ? "seat" : "seats"}`}{" "}
+                              · {hl.aircraft}
+                            </p>
+                          </div>
+                          <div className="text-right shrink-0">
+                            <span className="font-mono font-semibold text-ink block">
+                              {formatNpr(hl.totalPriceNpr)}
+                            </span>
+                            <span className="font-mono text-xs text-ink-muted">
+                              {hl.referenceCode} · Demo
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+
+                    {(selectedTrip.vehicleBookings ?? []).map((vh) => (
+                      <div
+                        key={vh.id}
+                        className="p-4 flex items-start gap-3.5 text-sm"
+                      >
+                        <span className="w-9 h-9 rounded-lg bg-brand-soft text-brand flex items-center justify-center shrink-0 mt-0.5">
+                          <CarProfile size={18} weight="duotone" />
+                        </span>
+                        <div className="flex-1 min-w-0 flex items-start justify-between gap-2">
+                          <div>
+                            <p className="font-semibold text-ink">
+                              {vh.vehicleName}
+                            </p>
+                            <p className="text-xs text-ink-secondary mt-0.5">
+                              {CITIES[vh.city].name} ·{" "}
+                              {vh.driveMode === "chauffeured"
+                                ? "With driver"
+                                : "Self-drive"}{" "}
+                              ·{" "}
+                              <span className="font-mono">
+                                {vh.pickupDate} to {vh.returnDate} ({vh.days}{" "}
+                                {vh.days === 1 ? "day" : "days"})
+                              </span>
+                            </p>
+                          </div>
+                          <div className="text-right shrink-0">
+                            <span className="font-mono font-semibold text-ink block">
+                              {formatNpr(vh.totalPriceNpr)}
+                            </span>
+                            <span className="font-mono text-xs text-ink-muted">
+                              {vh.referenceCode} · Demo
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
                     {selectedTrip.busBookings.map((bk) => (
                       <div
                         key={bk.id}

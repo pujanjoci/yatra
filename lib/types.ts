@@ -296,6 +296,97 @@ export interface LocalTransitEstimate {
   honestDisclosure: string;
 }
 
+/* ---------------- HELICOPTER TOURS (Travel-X Inspired) ---------------- */
+
+export interface HelicopterTour {
+  id: string;
+  slug: string;
+  title: string;
+  regionLabel: string;
+  departureCity: CityId;
+  destinationCity: CityId;
+  departureHub: string;
+  aircraft: string;
+  maxAltitudeMeters: number;
+  durationMinutes: number;
+  maxPassengers: number;
+  seatSharingPriceNpr: number;
+  privateCharterPriceNpr: number;
+  weatherWindow: string;
+  highlights: string[];
+  routeStops: string[];
+  image: string;
+  shortSummary: string;
+}
+
+export interface HelicopterBookingRecord {
+  id: string;
+  referenceCode: string;
+  isDemo: true;
+  bookedAt: string;
+  tourId: string;
+  tourTitle: string;
+  departureCity: CityId;
+  destinationCity: CityId;
+  flightDate: string;
+  charterMode: "sharing" | "private";
+  passengers: number;
+  aircraft: string;
+  contactName: string;
+  contactEmail: string;
+  contactPhone: string;
+  totalPriceNpr: number;
+  status: "Demo booking" | "Confirmed (Demo)";
+}
+
+/* ---------------- VEHICLE RENTALS (Travel-X Inspired) ---------------- */
+
+export type VehicleCategory =
+  | "4x4 SUV"
+  | "Electric SUV"
+  | "Mountain Motorbike"
+  | "Group Van";
+
+export type RentalDriveMode = "chauffeured" | "self-drive";
+
+export interface VehicleRental {
+  id: string;
+  slug: string;
+  name: string;
+  category: VehicleCategory;
+  transmission: "Automatic" | "Manual";
+  fuelType: "Diesel" | "Electric" | "Petrol";
+  seats: number;
+  luggageBags: number;
+  supportedModes: RentalDriveMode[];
+  availableCities: CityId[];
+  dailyRateNpr: number;
+  driverDailyFeeNpr: number;
+  idealFor: string;
+  features: string[];
+  image: string;
+}
+
+export interface VehicleRentalBookingRecord {
+  id: string;
+  referenceCode: string;
+  isDemo: true;
+  bookedAt: string;
+  vehicleId: string;
+  vehicleName: string;
+  category: VehicleCategory;
+  city: CityId;
+  driveMode: RentalDriveMode;
+  pickupDate: string;
+  returnDate: string;
+  days: number;
+  renterName: string;
+  renterEmail: string;
+  renterPhone: string;
+  totalPriceNpr: number;
+  status: "Demo booking" | "Confirmed (Demo)";
+}
+
 /* ---------------- UNIFIED TRIP DOSSIER ---------------- */
 
 export interface Trip {
@@ -311,6 +402,8 @@ export interface Trip {
   busBookings: BusBookingRecord[];
   flightBookings: FlightBookingRecord[];
   hotelBookings: HotelBookingRecord[];
+  helicopterBookings?: HelicopterBookingRecord[];
+  vehicleBookings?: VehicleRentalBookingRecord[];
   savedPlaceIds: string[];
   itineraryDays: ItineraryDay[];
   notes?: string;

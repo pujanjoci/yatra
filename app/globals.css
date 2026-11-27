@@ -1,23 +1,26 @@
 @import "tailwindcss";
 
 :root {
-  /* Neutral Commercial Base + Single Primary Action Accent */
-  --bg-canvas: #f8fafc;
+  /* Blended Yatra Commercial + Travel-X Alpine Architectural Palette */
+  --bg-canvas: #fafaf8;
+  --bg-band: #f4f4f1;
   --bg-surface: #ffffff;
-  --bg-elevated: #f1f5f9;
-  --bg-subtle: #e2e8f0;
+  --bg-elevated: #f1f2ef;
+  --bg-subtle: #e5e7e2;
 
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
+  --text-primary: #111916;
+  --text-secondary: #4e5954;
+  --text-muted: #76817c;
 
-  --border-subtle: #e2e8f0;
-  --border-strong: #cbd5e1;
+  --border-subtle: #e7e8e3;
+  --border-strong: #cfd2cc;
 
-  --accent: #154d8c;
-  --accent-hover: #0f3a6b;
-  --accent-soft: #eff6ff;
+  /* Deep Alpine Pine primary action (Travel-X inspired) + Himalayan Blue secondary (Yatra) */
+  --accent: #10241d;
+  --accent-hover: #1b382d;
+  --accent-soft: #ecf3f0;
   --accent-foreground: #ffffff;
+  --accent-blue: #154d8c;
 
   --status-success: #15803d;
   --status-success-bg: #dcfce7;
@@ -35,41 +38,46 @@
   --space-8: 2rem;
 
   /* Type Scale */
-  --text-page-title: 1.625rem;
-  --text-section-title: 1.15rem;
+  --text-page-title: 1.75rem;
+  --text-section-title: 1.25rem;
   --text-body: 0.9375rem;
   --text-caption: 0.75rem;
 
-  /* Shadows reserved for overlays */
+  /* Shadows reserved for floating hero search & overlays */
+  --shadow-float: 0 22px 52px -18px rgb(16 36 29 / 0.14), 0 4px 14px -4px rgb(16 36 29 / 0.06);
   --shadow-overlay: 0 20px 40px -12px rgb(15 23 42 / 0.22), 0 4px 12px -2px rgb(15 23 42 / 0.08);
 }
 
 .dark {
-  --bg-canvas: #0b111a;
-  --bg-surface: #111926;
-  --bg-elevated: #1a2434;
-  --bg-subtle: #243246;
+  --bg-canvas: #0b1012;
+  --bg-band: #0f1619;
+  --bg-surface: #131c20;
+  --bg-elevated: #1b272c;
+  --bg-subtle: #243339;
 
-  --text-primary: #f1f5f9;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
+  --text-primary: #f1f5f3;
+  --text-secondary: #9ba8a3;
+  --text-muted: #6e7d77;
 
-  --border-subtle: #1e293b;
-  --border-strong: #334155;
+  --border-subtle: #1f2e33;
+  --border-strong: #31444b;
 
-  --accent: #4b96f3;
-  --accent-hover: #6baaf7;
-  --accent-soft: #152842;
-  --accent-foreground: #08101c;
+  --accent: #dceee7;
+  --accent-hover: #eff8f4;
+  --accent-soft: #172d26;
+  --accent-foreground: #0b1612;
+  --accent-blue: #5ea3f2;
 
   --status-success: #4ade80;
   --status-success-bg: #132f20;
 
+  --shadow-float: 0 24px 56px -14px rgb(0 0 0 / 0.6);
   --shadow-overlay: 0 24px 48px -12px rgb(0 0 0 / 0.65);
 }
 
 @theme inline {
   --color-canvas: var(--bg-canvas);
+  --color-band: var(--bg-band);
   --color-surface: var(--bg-surface);
   --color-elevated: var(--bg-elevated);
   --color-subtle: var(--bg-subtle);
@@ -82,6 +90,7 @@
   --color-brand-hover: var(--accent-hover);
   --color-brand-soft: var(--accent-soft);
   --color-brand-fg: var(--accent-foreground);
+  --color-alpine-blue: var(--accent-blue);
   --font-display: var(--font-outfit);
   --font-sans: var(--font-dm-sans);
   --font-mono: var(--font-jetbrains-mono);
@@ -106,6 +115,10 @@ h3,
 
 .font-mono {
   font-variant-numeric: tabular-nums;
+}
+
+.shadow-float {
+  box-shadow: var(--shadow-float);
 }
 
 .shadow-overlay {

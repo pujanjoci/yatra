@@ -10,16 +10,19 @@ export const SITE_CONFIG = {
   name: "Yatra",
   url: process.env.NEXT_PUBLIC_SITE_URL || "https://yatra-nepal.vercel.app",
   description:
-    "Book intercity buses, compare domestic flights, reserve hotels, explore destinations, and plan daily itineraries across Nepal.",
+    "Book intercity buses, domestic flights, helicopter tours, hotels, and vehicle rentals across Nepal with a unified daily itinerary planner.",
   keywords: [
     "Nepal travel",
     "Nepal bus booking",
     "Pokhara to Kathmandu bus",
     "Nepal domestic flights",
+    "Nepal helicopter tours",
+    "Everest helicopter charter",
+    "Nepal vehicle rentals",
+    "4x4 rental Nepal",
     "Hotels in Kathmandu",
     "Hotels in Pokhara",
     "Nepal itinerary planner",
-    "Kathmandu sightseeing",
     "Yatra Nepal",
   ],
   author: {

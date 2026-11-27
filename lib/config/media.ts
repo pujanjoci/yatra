@@ -5,9 +5,12 @@ export interface MediaAsset {
 
 /**
  * Central media registry for Yatra.
- * All destination, corridor route, hotel, and attraction images live here
- * so swapping photography or adding new countries requires zero component edits.
+ * Photos in /public/images are real photographs from Wikimedia Commons
+ * (see public/images/CREDITS.md for author and license details), plus a few
+ * originals. Swap any path here without touching components.
  */
+const img = (name: string) => `/images/${name}.jpg`;
+
 export const CITY_MEDIA: Record<string, MediaAsset> = {
   kathmandu: {
     src: "/images/hero-kathmandu.jpg",
@@ -18,48 +21,63 @@ export const CITY_MEDIA: Record<string, MediaAsset> = {
     alt: "Morning reflection of Machhapuchhre and the Annapurna range on Phewa Lake in Pokhara with wooden boats",
   },
   chitwan: {
-    src: "https://picsum.photos/seed/yatra-chitwan-rapti-river/1280/800",
-    alt: "Misty morning along the Rapti River plains in Chitwan National Park",
+    src: img("city-chitwan"),
+    alt: "Rapti River and forest edge in Chitwan National Park",
   },
   lumbini: {
-    src: "https://picsum.photos/seed/yatra-lumbini-sacred-canal/1280/800",
-    alt: "Serene sacred garden pathways and reflection pond in Lumbini",
+    src: img("city-lumbini"),
+    alt: "Maya Devi Temple and sacred garden in Lumbini",
   },
   nagarkot: {
-    src: "https://picsum.photos/seed/yatra-nagarkot-dawn-ridge/1280/800",
-    alt: "Layered mountain ridges and pine forests at sunrise in Nagarkot",
+    src: img("city-nagarkot"),
+    alt: "Hills and Himalayan skyline seen from Nagarkot",
   },
   mustang: {
-    src: "https://picsum.photos/seed/yatra-mustang-kaligandaki/1280/800",
-    alt: "Trans-Himalayan cliffs and stone village lanes in Lower Mustang",
+    src: img("city-mustang"),
+    alt: "Marpha village in the Kali Gandaki valley, Mustang",
   },
 };
 
 export const ROUTE_MEDIA: Record<string, MediaAsset> = {
-  "pokhara-kathmandu": {
-    src: "/images/hero-kathmandu.jpg",
-    alt: "Trishuli river valley corridor leading into Kathmandu Valley beneath Himalayan peaks",
-  },
-  "kathmandu-pokhara": {
-    src: "/images/hero-pokhara.jpg",
-    alt: "Phewa Lake shoreline and Annapurna skyline welcoming travelers into Pokhara",
-  },
-  "kathmandu-chitwan": {
-    src: "https://picsum.photos/seed/yatra-route-ktm-chitwan/1200/750",
-    alt: "Subtropical river lowlands and forest buffer zone on the route to Chitwan",
-  },
-  "pokhara-mustang": {
-    src: "https://picsum.photos/seed/yatra-route-pokhara-mustang/1200/750",
-    alt: "High mountain gorge and windswept cliffs connecting Pokhara to Jomsom in Mustang",
-  },
-  "kathmandu-lumbini": {
-    src: "https://picsum.photos/seed/yatra-route-ktm-lumbini/1200/750",
-    alt: "Quiet monastic gardens and heritage plains on the journey from Kathmandu to Lumbini",
-  },
-  "kathmandu-nagarkot": {
-    src: "https://picsum.photos/seed/yatra-route-ktm-nagarkot/1200/750",
-    alt: "Winding pine ridge road ascending from Kathmandu Valley to Nagarkot",
-  },
+  "pokhara-kathmandu": CITY_MEDIA.kathmandu,
+  "kathmandu-pokhara": CITY_MEDIA.pokhara,
+  "kathmandu-chitwan": CITY_MEDIA.chitwan,
+  "pokhara-mustang": CITY_MEDIA.mustang,
+  "kathmandu-lumbini": CITY_MEDIA.lumbini,
+  "kathmandu-nagarkot": CITY_MEDIA.nagarkot,
+};
+
+const hotelGrand: MediaAsset = {
+  src: "/images/hotel-grand-kathmandu.jpg",
+  alt: "Carved-timber Newari brick courtyard at a heritage hotel in Lazimpat, Kathmandu",
+};
+const hotelPatan: MediaAsset = {
+  src: img("plc-ktm-patan"),
+  alt: "Brick and carved timber temples around Patan Durbar Square, steps from the hotel",
+};
+const hotelThamel: MediaAsset = {
+  src: img("htl-thamel-oasis"),
+  alt: "Street scene in Thamel, Kathmandu",
+};
+const hotelPokhara: MediaAsset = {
+  src: "/images/hero-pokhara.jpg",
+  alt: "Phewa Lake and the Annapurna range in Pokhara",
+};
+const hotelChitwan: MediaAsset = {
+  src: img("city-chitwan"),
+  alt: "Rapti River bank near Sauraha, Chitwan",
+};
+const hotelLumbini: MediaAsset = {
+  src: img("htl-lumbini-serene"),
+  alt: "Monastery gardens in the Lumbini Development Zone",
+};
+const hotelNagarkot: MediaAsset = {
+  src: img("htl-nagarkot-ridge"),
+  alt: "Ridge view from Nagarkot",
+};
+const hotelMustang: MediaAsset = {
+  src: img("htl-mustang-marpha"),
+  alt: "Marpha village in the Kali Gandaki valley",
 };
 
 export const HOTEL_MEDIA: Record<
@@ -67,180 +85,171 @@ export const HOTEL_MEDIA: Record<
   { hero: MediaAsset; gallery: string[]; rooms: Record<string, string> }
 > = {
   "htl-grand-ktm": {
-    hero: {
-      src: "/images/hotel-grand-kathmandu.jpg",
-      alt: "Sunlit carved-timber Newari brick courtyard at a heritage hotel in Lazimpat, Kathmandu",
-    },
-    gallery: [
-      "/images/hotel-grand-kathmandu.jpg",
-      "https://picsum.photos/seed/yatra-htl-ktm-suite/1000/700",
-      "https://picsum.photos/seed/yatra-htl-ktm-dining/1000/700",
-      "https://picsum.photos/seed/yatra-htl-ktm-pool/1000/700",
-    ],
+    hero: hotelGrand,
+    gallery: [hotelGrand.src, hotelPatan.src, hotelThamel.src],
     rooms: {
-      "rm-grand-deluxe": "https://picsum.photos/seed/yatra-rm-ktm-deluxe/800/550",
-      "rm-grand-terrace": "https://picsum.photos/seed/yatra-rm-ktm-terrace/800/550",
-      "rm-grand-royal": "https://picsum.photos/seed/yatra-rm-ktm-royal/800/550",
+      "rm-grand-deluxe": hotelGrand.src,
+      "rm-grand-terrace": hotelPatan.src,
+      "rm-grand-royal": hotelGrand.src,
     },
   },
   "htl-patan-atelier": {
-    hero: {
-      src: "https://picsum.photos/seed/yatra-patan-brickhouse/1200/800",
-      alt: "Restored traditional brick townhouse hotel near Patan Durbar Square",
-    },
-    gallery: [
-      "https://picsum.photos/seed/yatra-patan-brickhouse/1200/800",
-      "https://picsum.photos/seed/yatra-patan-rooftop/1000/700",
-      "https://picsum.photos/seed/yatra-patan-suite/1000/700",
-    ],
+    hero: hotelPatan,
+    gallery: [hotelPatan.src, CITY_MEDIA.kathmandu.src],
     rooms: {
-      "rm-patan-courtyard": "https://picsum.photos/seed/yatra-rm-patan-loft/800/550",
-      "rm-patan-pagoda": "https://picsum.photos/seed/yatra-rm-patan-pagoda/800/550",
+      "rm-patan-courtyard": hotelPatan.src,
+      "rm-patan-pagoda": hotelPatan.src,
     },
   },
   "htl-thamel-oasis": {
-    hero: {
-      src: "https://picsum.photos/seed/yatra-thamel-garden/1200/800",
-      alt: "Garden courtyard hotel in North Thamel, Kathmandu",
-    },
-    gallery: [
-      "https://picsum.photos/seed/yatra-thamel-garden/1200/800",
-      "https://picsum.photos/seed/yatra-thamel-room/1000/700",
-    ],
+    hero: hotelThamel,
+    gallery: [hotelThamel.src, CITY_MEDIA.kathmandu.src],
     rooms: {
-      "rm-mandala-std": "https://picsum.photos/seed/yatra-rm-mandala-std/800/550",
-      "rm-mandala-family": "https://picsum.photos/seed/yatra-rm-mandala-triple/800/550",
+      "rm-mandala-std": hotelThamel.src,
+      "rm-mandala-family": hotelThamel.src,
     },
   },
   "htl-grand-pokhara": {
-    hero: {
-      src: "/images/hero-pokhara.jpg",
-      alt: "Lakeside pavilion overlooking Phewa Lake and the Annapurna range in Pokhara",
-    },
-    gallery: [
-      "/images/hero-pokhara.jpg",
-      "https://picsum.photos/seed/yatra-pokhara-suite/1000/700",
-      "https://picsum.photos/seed/yatra-pokhara-terrace/1000/700",
-    ],
+    hero: hotelPokhara,
+    gallery: [hotelPokhara.src, img("plc-pkr-begnas")],
     rooms: {
-      "rm-pkr-lake": "https://picsum.photos/seed/yatra-rm-pkr-king/800/550",
-      "rm-pkr-fishtail": "https://picsum.photos/seed/yatra-rm-pkr-suite/800/550",
+      "rm-pkr-lake": hotelPokhara.src,
+      "rm-pkr-fishtail": img("plc-pkr-begnas"),
     },
   },
   "htl-chitwan-rapti": {
-    hero: {
-      src: "https://picsum.photos/seed/yatra-chitwan-lodge/1200/800",
-      alt: "Earth-plastered eco-safari cottages beside the Rapti River in Chitwan",
-    },
-    gallery: [
-      "https://picsum.photos/seed/yatra-chitwan-lodge/1200/800",
-      "https://picsum.photos/seed/yatra-chitwan-veranda/1000/700",
-    ],
-    rooms: {
-      "rm-cht-cottage": "https://picsum.photos/seed/yatra-rm-cht-villa/800/550",
-    },
+    hero: hotelChitwan,
+    gallery: [hotelChitwan.src, img("plc-cht-tharu")],
+    rooms: { "rm-cht-cottage": hotelChitwan.src },
   },
   "htl-lumbini-serene": {
-    hero: {
-      src: "https://picsum.photos/seed/yatra-lumbini-retreat/1200/800",
-      alt: "Peaceful brick courtyard retreat with shaded verandas in Lumbini",
-    },
-    gallery: ["https://picsum.photos/seed/yatra-lumbini-retreat/1200/800"],
-    rooms: {
-      "rm-lum-garden": "https://picsum.photos/seed/yatra-rm-lum-deluxe/800/550",
-    },
+    hero: hotelLumbini,
+    gallery: [hotelLumbini.src, CITY_MEDIA.lumbini.src],
+    rooms: { "rm-lum-garden": hotelLumbini.src },
   },
   "htl-nagarkot-ridge": {
-    hero: {
-      src: "https://picsum.photos/seed/yatra-nagarkot-resort/1200/800",
-      alt: "Mountain-ridge resort with east-facing glass balconies in Nagarkot",
-    },
-    gallery: ["https://picsum.photos/seed/yatra-nagarkot-resort/1200/800"],
-    rooms: {
-      "rm-nag-sunrise": "https://picsum.photos/seed/yatra-rm-nag-sunrise/800/550",
-    },
+    hero: hotelNagarkot,
+    gallery: [hotelNagarkot.src, CITY_MEDIA.nagarkot.src],
+    rooms: { "rm-nag-sunrise": hotelNagarkot.src },
   },
   "htl-mustang-marpha": {
-    hero: {
-      src: "https://picsum.photos/seed/yatra-marpha-stonehouse/1200/800",
-      alt: "Traditional stone-walled boutique lodge framed by apple orchards in Marpha, Mustang",
-    },
-    gallery: ["https://picsum.photos/seed/yatra-marpha-stonehouse/1200/800"],
-    rooms: {
-      "rm-mus-nilgiri": "https://picsum.photos/seed/yatra-rm-mus-timber/800/550",
-    },
+    hero: hotelMustang,
+    gallery: [hotelMustang.src, CITY_MEDIA.mustang.src],
+    rooms: { "rm-mus-nilgiri": hotelMustang.src },
   },
 };
 
 export const PLACE_MEDIA: Record<string, MediaAsset> = {
   "plc-ktm-boudha": CITY_MEDIA.kathmandu,
   "plc-ktm-patan": {
-    src: "https://picsum.photos/seed/yatra-patan-durbar/900/600",
-    alt: "Carved stone and brick temples of Patan Durbar Square in Lalitpur",
+    src: img("plc-ktm-patan"),
+    alt: "Carved brick temples of Patan Durbar Square in Lalitpur",
   },
   "plc-ktm-swayambhu": {
-    src: "https://picsum.photos/seed/yatra-swayambhu-hilltop/900/600",
-    alt: "Hilltop stupa of Swayambhunath overlooking Kathmandu Valley",
+    src: img("plc-ktm-swayambhu"),
+    alt: "Swayambhunath stupa on its hilltop above Kathmandu",
   },
   "plc-ktm-pashupati": {
-    src: "https://picsum.photos/seed/yatra-pashupati-river/900/600",
-    alt: "Evening oil lamps along the Bagmati River steps at Pashupatinath",
+    src: img("plc-ktm-pashupati"),
+    alt: "Pashupatinath temple complex on the Bagmati River",
   },
   "plc-ktm-bhaktapur": {
-    src: "https://picsum.photos/seed/yatra-bhaktapur-pottery/900/600",
-    alt: "Sun-dried clay pottery and multi-tiered pagoda in Bhaktapur Old Town",
+    src: img("plc-ktm-bhaktapur"),
+    alt: "Nyatapola temple in Bhaktapur during a festival",
   },
   "plc-ktm-garden-dreams": {
-    src: "https://picsum.photos/seed/yatra-garden-of-dreams/900/600",
-    alt: "Lotus pond and classical pavilions inside the Garden of Dreams in Kathmandu",
+    src: img("plc-ktm-garden-dreams"),
+    alt: "Amphitheater at the Garden of Dreams in Kathmandu",
   },
   "plc-ktm-shivapuri": {
-    src: "https://picsum.photos/seed/yatra-shivapuri-trail/900/600",
-    alt: "Forested walking ridge inside Shivapuri Nagarjun National Park",
+    src: img("plc-ktm-shivapuri"),
+    alt: "Wildlife in Shivapuri Nagarjun National Park",
   },
   "plc-ktm-krishnarpan": {
-    src: "https://picsum.photos/seed/yatra-newari-feast/900/600",
-    alt: "Traditional brass platter Newari and Nepali dinner setting",
+    src: img("plc-ktm-krishnarpan"),
+    alt: "Nepali dal bhat tarkari set meal",
   },
   "plc-ktm-kar-alley": {
-    src: "https://picsum.photos/seed/yatra-babermahal-coffee/900/600",
-    alt: "Courtyard specialty coffee bar at Baber Mahal in Kathmandu",
+    src: "/images/hotel-grand-kathmandu.jpg",
+    alt: "Brick courtyard with carved timber windows in Kathmandu",
   },
   "plc-ktm-asan": {
-    src: "https://picsum.photos/seed/yatra-asan-spice-bazaar/900/600",
-    alt: "Colorful spice sacks and brassware stalls at Asan Tole market",
+    src: img("plc-ktm-asan"),
+    alt: "Busy street in the old Kathmandu bazaar",
   },
   "plc-ktm-momo-workshop": {
-    src: "https://picsum.photos/seed/yatra-momo-cooking/900/600",
-    alt: "Freshly folded handmade Nepali momos in a bamboo steamer",
+    src: img("plc-ktm-momo-workshop"),
+    alt: "Plate of Nepali momo dumplings",
   },
   "plc-ktm-kirtipur": {
-    src: "https://picsum.photos/seed/yatra-kirtipur-ridge/900/600",
-    alt: "Historic brick hillside lanes of Kirtipur overlooking the valley",
+    src: img("plc-ktm-kirtipur"),
+    alt: "Hillside landscape near Kirtipur in Kathmandu Valley",
   },
   "plc-pkr-phewa": CITY_MEDIA.pokhara,
   "plc-pkr-sarangkot": {
-    src: "https://picsum.photos/seed/yatra-sarangkot-dawn/900/600",
-    alt: "First golden morning light across the Annapurna range from Sarangkot",
+    src: img("plc-pkr-sarangkot"),
+    alt: "Sunrise view from Sarangkot above Pokhara",
   },
   "plc-pkr-shanti": {
-    src: "https://picsum.photos/seed/yatra-peace-pagoda/900/600",
-    alt: "White World Peace Pagoda perched above Phewa Lake in Pokhara",
+    src: img("plc-pkr-shanti"),
+    alt: "World Peace Pagoda above Phewa Lake in Pokhara",
   },
   "plc-pkr-paragliding": {
-    src: "https://picsum.photos/seed/yatra-pokhara-paragliding/900/600",
-    alt: "Tandem paraglider soaring high above Phewa Lake with mountain backdrop",
+    src: img("plc-pkr-paragliding"),
+    alt: "Phewa Lake and Pokhara from the paragliding launch area",
   },
   "plc-pkr-begnas": {
-    src: "https://picsum.photos/seed/yatra-begnas-lake/900/600",
-    alt: "Calm green hills surrounding Begnas Lake in east Pokhara",
+    src: img("plc-pkr-begnas"),
+    alt: "Begnas Lake in Pokhara",
   },
   "plc-cht-canoe": CITY_MEDIA.chitwan,
   "plc-cht-tharu": {
-    src: "https://picsum.photos/seed/yatra-tharu-heritage/900/600",
-    alt: "Painted mud-relief courtyard at the Tharu Cultural Museum in Sauraha",
+    src: img("plc-cht-tharu"),
+    alt: "View over Sauraha, the gateway village to Chitwan National Park",
   },
   "plc-lum-mayadevi": CITY_MEDIA.lumbini,
   "plc-nag-changu": CITY_MEDIA.nagarkot,
   "plc-mus-dhumba": CITY_MEDIA.mustang,
+};
+
+export const HELICOPTER_MEDIA: Record<string, MediaAsset> = {
+  "heli-everest-flyover": {
+    src: img("heli-everest-flyover"),
+    alt: "Everest panorama from Kala Patthar in the Khumbu region",
+  },
+  "heli-annapurna-dawn": {
+    src: img("heli-annapurna-dawn"),
+    alt: "Helicopter in the Annapurna region",
+  },
+  "heli-mustang-muktinath": {
+    src: img("heli-mustang-muktinath"),
+    alt: "Mustang valley in the Kali Gandaki corridor",
+  },
+  "heli-langtang-gosainkunda": {
+    src: img("heli-langtang-gosainkunda"),
+    alt: "Gosainkunda lake in Rasuwa, Langtang National Park",
+  },
+};
+
+export const VEHICLE_MEDIA: Record<string, MediaAsset> = {
+  "veh-prado-4x4": {
+    src: img("veh-prado-4x4"),
+    alt: "Toyota Land Cruiser Prado 4x4 SUV",
+  },
+  "veh-scorpio-4wd": {
+    src: img("veh-scorpio-4wd"),
+    alt: "Mahindra Scorpio SUV",
+  },
+  "veh-creta-ev": {
+    src: img("veh-creta-ev"),
+    alt: "Hyundai Kona Electric SUV",
+  },
+  "veh-himalayan-450": {
+    src: img("veh-himalayan-450"),
+    alt: "Royal Enfield Himalayan 450 adventure motorcycle",
+  },
+  "veh-hiace-van": {
+    src: img("veh-hiace-van"),
+    alt: "Toyota HiAce long-wheelbase passenger van",
+  },
 };

@@ -290,6 +290,8 @@ export const INITIAL_TRIPS: Trip[] = [
         status: "Demo booking",
       },
     ],
+    helicopterBookings: [],
+    vehicleBookings: [],
     savedPlaceIds: [
       "plc-ktm-boudha",
       "plc-ktm-patan",
@@ -474,6 +476,8 @@ export const INITIAL_TRIPS: Trip[] = [
       },
     ],
     hotelBookings: [],
+    helicopterBookings: [],
+    vehicleBookings: [],
     savedPlaceIds: ["plc-pkr-phewa", "plc-pkr-sarangkot"],
     itineraryDays: [
       {

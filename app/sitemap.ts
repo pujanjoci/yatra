@@ -20,10 +20,22 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.9,
     },
     {
+      url: `${SITE_CONFIG.url}/helicopters`,
+      lastModified: LAST_MODIFIED,
+      changeFrequency: "weekly",
+      priority: 0.9,
+    },
+    {
       url: `${SITE_CONFIG.url}/hotels`,
       lastModified: LAST_MODIFIED,
       changeFrequency: "daily",
       priority: 0.9,
+    },
+    {
+      url: `${SITE_CONFIG.url}/rentals`,
+      lastModified: LAST_MODIFIED,
+      changeFrequency: "weekly",
+      priority: 0.85,
     },
     {
       url: `${SITE_CONFIG.url}/explore`,
