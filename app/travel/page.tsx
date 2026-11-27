@@ -1,5 +1,15 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { TravelBookingClient } from "@/components/travel/TravelBookingClient";
+
+export const metadata: Metadata = {
+  title: "Buses & Flights in Nepal",
+  description:
+    "Search and compare intercity tourist buses and domestic flights between Kathmandu, Pokhara, Chitwan, Lumbini, and Mustang.",
+  alternates: {
+    canonical: "/travel",
+  },
+};
 
 function TravelPageSkeleton() {
   return (

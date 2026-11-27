@@ -8,7 +8,24 @@ export interface CountryRegionConfig {
 
 export const SITE_CONFIG = {
   name: "Yatra",
-  description: "Buses, flights, hotels, and trip planning for Nepal.",
+  url: process.env.NEXT_PUBLIC_SITE_URL || "https://yatra-nepal.vercel.app",
+  description:
+    "Book intercity buses, compare domestic flights, reserve hotels, explore destinations, and plan daily itineraries across Nepal.",
+  keywords: [
+    "Nepal travel",
+    "Nepal bus booking",
+    "Pokhara to Kathmandu bus",
+    "Nepal domestic flights",
+    "Hotels in Kathmandu",
+    "Hotels in Pokhara",
+    "Nepal itinerary planner",
+    "Kathmandu sightseeing",
+    "Yatra Nepal",
+  ],
+  author: {
+    name: "Pujan Joshi",
+    url: "https://github.com/pujanjoci",
+  },
   defaultCountry: "NP",
   supportedCountries: [
     {
