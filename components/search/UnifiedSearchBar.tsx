@@ -2,7 +2,17 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowsLeftRight } from "@phosphor-icons/react";
+import {
+  AirplaneTilt,
+  ArrowsLeftRight,
+  Bed,
+  Bus,
+  CalendarBlank,
+  MagnifyingGlass,
+  MapPin,
+  NavigationArrow,
+  Users,
+} from "@phosphor-icons/react";
 import { CITY_LIST } from "@/lib/data/cities";
 import type { CityId } from "@/lib/types";
 import { useTrip } from "@/components/providers/TripProvider";
@@ -10,8 +20,8 @@ import { Button } from "@/components/ui/primitives";
 
 type SearchMode = "bus" | "flight" | "hotel";
 
-const controlClass =
-  "w-full h-12 px-3.5 rounded-lg border border-line-strong bg-surface text-sm text-ink transition-colors hover:border-brand/60 focus:border-brand focus:outline-none";
+const iconControlClass =
+  "w-full h-12 pl-9 pr-3 rounded-lg border border-line-strong bg-surface text-sm text-ink transition-colors hover:border-brand/60 focus:border-brand focus:outline-none";
 
 export function UnifiedSearchBar({
   defaultMode = "bus",
@@ -61,15 +71,15 @@ export function UnifiedSearchBar({
     router.push(`/travel?${params.toString()}`);
   };
 
-  const tabs: { id: SearchMode; label: string }[] = [
-    { id: "bus", label: "Bus" },
-    { id: "flight", label: "Flight" },
-    { id: "hotel", label: "Hotel" },
+  const tabs: { id: SearchMode; label: string; icon: React.ElementType }[] = [
+    { id: "bus", label: "Bus", icon: Bus },
+    { id: "flight", label: "Flight", icon: AirplaneTilt },
+    { id: "hotel", label: "Hotel", icon: Bed },
   ];
 
   return (
     <div className="rounded-xl border border-line bg-surface p-4 sm:p-6 shadow-overlay">
-      {/* Clean Segmented Mode Bar */}
+      {/* Mode Selector Tabs with Icons */}
       <div className="flex items-center justify-between gap-3 pb-4 mb-4 border-b border-line">
         <div
           role="tablist"
@@ -78,6 +88,7 @@ export function UnifiedSearchBar({
         >
           {tabs.map((tab) => {
             const selected = mode === tab.id;
+            const Icon = tab.icon;
             return (
               <button
                 key={tab.id}
@@ -88,13 +99,18 @@ export function UnifiedSearchBar({
                   setMode(tab.id);
                   setErrorMsg(null);
                 }}
-                className={`min-h-[38px] px-4 rounded-md text-sm font-medium transition-colors cursor-pointer ${
+                className={`min-h-[38px] px-4 rounded-md text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer ${
                   selected
                     ? "bg-surface text-ink font-semibold border border-line"
                     : "text-ink-secondary hover:text-ink"
                 }`}
               >
-                {tab.label}
+                <Icon
+                  size={17}
+                  weight={selected ? "duotone" : "regular"}
+                  className={selected ? "text-brand" : ""}
+                />
+                <span>{tab.label}</span>
               </button>
             );
           })}
@@ -107,14 +123,14 @@ export function UnifiedSearchBar({
             className="lg:hidden min-h-[38px] px-3 rounded-lg border border-line bg-surface hover:bg-elevated text-xs font-medium text-ink-secondary hover:text-ink inline-flex items-center gap-1.5 cursor-pointer"
           >
             <ArrowsLeftRight size={14} />
-            <span>Swap cities</span>
+            <span>Swap</span>
           </button>
         )}
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-3">
         {mode !== "hotel" ? (
-          <div className="grid grid-cols-2 lg:grid-cols-[1fr_auto_1fr_165px_145px_auto] gap-3 items-end">
+          <div className="grid grid-cols-2 lg:grid-cols-[1fr_auto_1fr_175px_155px_auto] gap-3 items-end">
             {/* Origin */}
             <div className="col-span-2 sm:col-span-1 flex flex-col gap-1.5">
               <label
@@ -123,29 +139,36 @@ export function UnifiedSearchBar({
               >
                 From
               </label>
-              <select
-                id="search-origin"
-                value={searchQuery.origin}
-                onChange={(e) => {
-                  setErrorMsg(null);
-                  updateSearchQuery({ origin: e.target.value as CityId });
-                }}
-                className={controlClass}
-              >
-                {CITY_LIST.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <NavigationArrow
+                  size={15}
+                  weight="duotone"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-brand pointer-events-none"
+                />
+                <select
+                  id="search-origin"
+                  value={searchQuery.origin}
+                  onChange={(e) => {
+                    setErrorMsg(null);
+                    updateSearchQuery({ origin: e.target.value as CityId });
+                  }}
+                  className={iconControlClass}
+                >
+                  {CITY_LIST.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
-            {/* Desktop Swap Button Centered Between From & To */}
+            {/* Desktop Swap */}
             <button
               type="button"
               onClick={handleSwapCities}
               aria-label="Swap origin and destination"
-              className="hidden lg:flex h-12 w-11 rounded-lg border border-line-strong bg-surface hover:bg-elevated items-center justify-center text-ink-secondary hover:text-ink cursor-pointer"
+              className="hidden lg:flex h-12 w-11 rounded-lg border border-line-strong bg-surface hover:bg-elevated items-center justify-center text-ink-secondary hover:text-brand cursor-pointer"
             >
               <ArrowsLeftRight size={16} />
             </button>
@@ -158,24 +181,33 @@ export function UnifiedSearchBar({
               >
                 To
               </label>
-              <select
-                id="search-destination"
-                value={searchQuery.destination}
-                onChange={(e) => {
-                  setErrorMsg(null);
-                  updateSearchQuery({ destination: e.target.value as CityId });
-                }}
-                className={controlClass}
-              >
-                {CITY_LIST.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <MapPin
+                  size={16}
+                  weight="duotone"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-brand pointer-events-none"
+                />
+                <select
+                  id="search-destination"
+                  value={searchQuery.destination}
+                  onChange={(e) => {
+                    setErrorMsg(null);
+                    updateSearchQuery({
+                      destination: e.target.value as CityId,
+                    });
+                  }}
+                  className={iconControlClass}
+                >
+                  {CITY_LIST.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
-            {/* Departure Date */}
+            {/* Date */}
             <div className="col-span-1 flex flex-col gap-1.5">
               <label
                 htmlFor="search-departure"
@@ -183,15 +215,22 @@ export function UnifiedSearchBar({
               >
                 Departure
               </label>
-              <input
-                id="search-departure"
-                type="date"
-                value={searchQuery.departureDate}
-                onChange={(e) =>
-                  updateSearchQuery({ departureDate: e.target.value })
-                }
-                className={`${controlClass} font-mono text-xs sm:text-sm`}
-              />
+              <div className="relative">
+                <CalendarBlank
+                  size={15}
+                  weight="duotone"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none"
+                />
+                <input
+                  id="search-departure"
+                  type="date"
+                  value={searchQuery.departureDate}
+                  onChange={(e) =>
+                    updateSearchQuery({ departureDate: e.target.value })
+                  }
+                  className={`${iconControlClass} font-mono text-xs sm:text-sm`}
+                />
+              </div>
             </div>
 
             {/* Travelers */}
@@ -202,32 +241,41 @@ export function UnifiedSearchBar({
               >
                 Travelers
               </label>
-              <select
-                id="search-travelers"
-                value={searchQuery.travelers}
-                onChange={(e) =>
-                  updateSearchQuery({ travelers: Number(e.target.value) })
-                }
-                className={controlClass}
-              >
-                {[1, 2, 3, 4, 5, 6].map((n) => (
-                  <option key={n} value={n}>
-                    {n} {n === 1 ? "traveler" : "travelers"}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <Users
+                  size={15}
+                  weight="duotone"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none"
+                />
+                <select
+                  id="search-travelers"
+                  value={searchQuery.travelers}
+                  onChange={(e) =>
+                    updateSearchQuery({ travelers: Number(e.target.value) })
+                  }
+                  className={iconControlClass}
+                >
+                  {[1, 2, 3, 4, 5, 6].map((n) => (
+                    <option key={n} value={n}>
+                      {n} {n === 1 ? "traveler" : "travelers"}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             {/* Submit */}
             <div className="col-span-2 lg:col-span-1">
               <Button type="submit" size="lg" fullWidth className="lg:px-6">
-                {mode === "bus" ? "Search buses" : "Search flights"}
+                <MagnifyingGlass size={17} weight="bold" />
+                <span>
+                  {mode === "bus" ? "Search buses" : "Search flights"}
+                </span>
               </Button>
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-2 lg:grid-cols-[1.4fr_160px_160px_140px_auto] gap-3 items-end">
-            {/* Hotel Destination */}
+          <div className="grid grid-cols-2 lg:grid-cols-[1.4fr_170px_170px_150px_auto] gap-3 items-end">
             <div className="col-span-2 lg:col-span-1 flex flex-col gap-1.5">
               <label
                 htmlFor="search-hotel-city"
@@ -235,23 +283,31 @@ export function UnifiedSearchBar({
               >
                 Destination
               </label>
-              <select
-                id="search-hotel-city"
-                value={searchQuery.destination}
-                onChange={(e) =>
-                  updateSearchQuery({ destination: e.target.value as CityId })
-                }
-                className={controlClass}
-              >
-                {CITY_LIST.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <MapPin
+                  size={16}
+                  weight="duotone"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-brand pointer-events-none"
+                />
+                <select
+                  id="search-hotel-city"
+                  value={searchQuery.destination}
+                  onChange={(e) =>
+                    updateSearchQuery({
+                      destination: e.target.value as CityId,
+                    })
+                  }
+                  className={iconControlClass}
+                >
+                  {CITY_LIST.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
-            {/* Check-in */}
             <div className="col-span-1 flex flex-col gap-1.5">
               <label
                 htmlFor="search-checkin"
@@ -259,18 +315,24 @@ export function UnifiedSearchBar({
               >
                 Check-in
               </label>
-              <input
-                id="search-checkin"
-                type="date"
-                value={searchQuery.departureDate}
-                onChange={(e) =>
-                  updateSearchQuery({ departureDate: e.target.value })
-                }
-                className={`${controlClass} font-mono text-xs sm:text-sm`}
-              />
+              <div className="relative">
+                <CalendarBlank
+                  size={15}
+                  weight="duotone"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none"
+                />
+                <input
+                  id="search-checkin"
+                  type="date"
+                  value={searchQuery.departureDate}
+                  onChange={(e) =>
+                    updateSearchQuery({ departureDate: e.target.value })
+                  }
+                  className={`${iconControlClass} font-mono text-xs sm:text-sm`}
+                />
+              </div>
             </div>
 
-            {/* Check-out */}
             <div className="col-span-1 flex flex-col gap-1.5">
               <label
                 htmlFor="search-checkout"
@@ -278,19 +340,25 @@ export function UnifiedSearchBar({
               >
                 Check-out
               </label>
-              <input
-                id="search-checkout"
-                type="date"
-                value={searchQuery.returnDate}
-                min={searchQuery.departureDate}
-                onChange={(e) =>
-                  updateSearchQuery({ returnDate: e.target.value })
-                }
-                className={`${controlClass} font-mono text-xs sm:text-sm`}
-              />
+              <div className="relative">
+                <CalendarBlank
+                  size={15}
+                  weight="duotone"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none"
+                />
+                <input
+                  id="search-checkout"
+                  type="date"
+                  value={searchQuery.returnDate}
+                  min={searchQuery.departureDate}
+                  onChange={(e) =>
+                    updateSearchQuery({ returnDate: e.target.value })
+                  }
+                  className={`${iconControlClass} font-mono text-xs sm:text-sm`}
+                />
+              </div>
             </div>
 
-            {/* Guests */}
             <div className="col-span-2 sm:col-span-1 flex flex-col gap-1.5">
               <label
                 htmlFor="search-guests"
@@ -298,26 +366,33 @@ export function UnifiedSearchBar({
               >
                 Guests
               </label>
-              <select
-                id="search-guests"
-                value={searchQuery.travelers}
-                onChange={(e) =>
-                  updateSearchQuery({ travelers: Number(e.target.value) })
-                }
-                className={controlClass}
-              >
-                {[1, 2, 3, 4, 5, 6].map((n) => (
-                  <option key={n} value={n}>
-                    {n} {n === 1 ? "guest" : "guests"}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <Users
+                  size={15}
+                  weight="duotone"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none"
+                />
+                <select
+                  id="search-guests"
+                  value={searchQuery.travelers}
+                  onChange={(e) =>
+                    updateSearchQuery({ travelers: Number(e.target.value) })
+                  }
+                  className={iconControlClass}
+                >
+                  {[1, 2, 3, 4, 5, 6].map((n) => (
+                    <option key={n} value={n}>
+                      {n} {n === 1 ? "guest" : "guests"}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
-            {/* Submit */}
             <div className="col-span-2 sm:col-span-1">
               <Button type="submit" size="lg" fullWidth className="lg:px-6">
-                Search hotels
+                <MagnifyingGlass size={17} weight="bold" />
+                <span>Search hotels</span>
               </Button>
             </div>
           </div>

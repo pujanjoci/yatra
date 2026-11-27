@@ -2,7 +2,14 @@
 
 import React, { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowsLeftRight, Faders, Star } from "@phosphor-icons/react";
+import {
+  AirplaneTilt,
+  ArrowsLeftRight,
+  Bus,
+  Faders,
+  Star,
+  SuitcaseRolling,
+} from "@phosphor-icons/react";
 import { CITIES, CITY_LIST } from "@/lib/data/cities";
 import { getBusesForRoute, getFlightsForRoute } from "@/lib/data/transport";
 import { formatDuration, formatNpr } from "@/lib/services/travelService";
@@ -118,10 +125,9 @@ export function TravelBookingClient() {
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
-      {/* Factual Route Heading + Compact Search Bar */}
       <div className="space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h1 className="text-xl sm:text-2xl font-semibold text-ink">
+          <h1 className="font-display text-xl sm:text-2xl font-semibold text-ink">
             {CITIES[effectiveOrigin].name} to{" "}
             {CITIES[effectiveDestination].name}
           </h1>
@@ -253,7 +259,7 @@ export function TravelBookingClient() {
         </div>
       </div>
 
-      {/* Mode Tabs + Filter/Sort Controls */}
+      {/* Mode Tabs + Filter/Sort */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
         <div
           role="tablist"
@@ -265,12 +271,17 @@ export function TravelBookingClient() {
             role="tab"
             aria-selected={mode === "bus"}
             onClick={() => setMode("bus")}
-            className={`min-h-[38px] px-3.5 rounded-md text-xs sm:text-sm font-medium cursor-pointer ${
+            className={`min-h-[38px] px-3.5 rounded-md text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 cursor-pointer ${
               mode === "bus"
                 ? "bg-surface text-ink font-semibold border border-line"
                 : "text-ink-secondary hover:text-ink"
             }`}
           >
+            <Bus
+              size={16}
+              weight={mode === "bus" ? "duotone" : "regular"}
+              className={mode === "bus" ? "text-brand" : ""}
+            />
             <span>Buses ({rawBuses.length})</span>
             {minBusPrice && (
               <span className="hidden sm:inline text-ink-secondary font-normal">
@@ -284,12 +295,17 @@ export function TravelBookingClient() {
             role="tab"
             aria-selected={mode === "flight"}
             onClick={() => setMode("flight")}
-            className={`min-h-[38px] px-3.5 rounded-md text-xs sm:text-sm font-medium cursor-pointer ${
+            className={`min-h-[38px] px-3.5 rounded-md text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 cursor-pointer ${
               mode === "flight"
                 ? "bg-surface text-ink font-semibold border border-line"
                 : "text-ink-secondary hover:text-ink"
             }`}
           >
+            <AirplaneTilt
+              size={16}
+              weight={mode === "flight" ? "duotone" : "regular"}
+              className={mode === "flight" ? "text-brand" : ""}
+            />
             <span>Flights ({rawFlights.length})</span>
             {minFlightPrice && (
               <span className="hidden sm:inline text-ink-secondary font-normal">
@@ -300,7 +316,6 @@ export function TravelBookingClient() {
           </button>
         </div>
 
-        {/* Mobile Filter Sheet Button */}
         <div className="md:hidden">
           <Button
             type="button"
@@ -316,7 +331,6 @@ export function TravelBookingClient() {
           </Button>
         </div>
 
-        {/* Desktop Inline Filters & Sort */}
         <div className="hidden md:flex flex-wrap items-center gap-2 text-xs">
           {mode === "bus" && (
             <>
@@ -359,7 +373,7 @@ export function TravelBookingClient() {
         </div>
       </div>
 
-      {/* Scannable Result Rows */}
+      {/* Results with Visual Route Timeline Graphics */}
       {effectiveOrigin === effectiveDestination ? (
         <EmptyState
           title="Origin and destination are the same."
@@ -390,7 +404,7 @@ export function TravelBookingClient() {
                 key={bus.id}
                 className="p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center"
               >
-                {/* Times & Duration */}
+                {/* Visual Departure -> Coach Graphic -> Arrival */}
                 <div className="lg:col-span-4 flex items-center gap-3">
                   <div>
                     <p className="font-mono text-lg font-semibold text-ink">
@@ -400,12 +414,24 @@ export function TravelBookingClient() {
                       {CITIES[bus.origin].name}
                     </p>
                   </div>
-                  <div className="flex flex-col items-center px-2 text-xs text-ink-muted">
-                    <span className="font-mono">
+
+                  <div className="flex flex-col items-center px-2 text-xs text-ink-muted flex-1 max-w-[125px]">
+                    <span className="font-mono text-[11px]">
                       {formatDuration(bus.durationMinutes)}
                     </span>
-                    <div className="w-16 h-px bg-line-strong my-1" />
+                    <div className="w-full flex items-center gap-1 my-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-line-strong shrink-0" />
+                      <span className="h-px bg-line-strong flex-1" />
+                      <Bus
+                        size={14}
+                        weight="duotone"
+                        className="text-brand shrink-0"
+                      />
+                      <span className="h-px bg-line-strong flex-1" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-brand shrink-0" />
+                    </div>
                   </div>
+
                   <div>
                     <p className="font-mono text-lg font-semibold text-ink">
                       {bus.arrivalTime}
@@ -419,7 +445,7 @@ export function TravelBookingClient() {
                 {/* Operator & Coach Details */}
                 <div className="lg:col-span-5 space-y-1">
                   <div className="flex items-center gap-2">
-                    <h2 className="text-sm font-semibold text-ink">
+                    <h2 className="font-display text-sm font-semibold text-ink">
                       {bus.operatorName}
                     </h2>
                     <span className="inline-flex items-center gap-1 text-xs text-ink-secondary">
@@ -485,6 +511,7 @@ export function TravelBookingClient() {
               key={flt.id}
               className="p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center"
             >
+              {/* Visual Flight Arc Graphic */}
               <div className="lg:col-span-4 flex items-center gap-3">
                 <div>
                   <p className="font-mono text-lg font-semibold text-ink">
@@ -494,13 +521,25 @@ export function TravelBookingClient() {
                     {flt.originAirport}
                   </p>
                 </div>
-                <div className="flex flex-col items-center px-2 text-xs text-ink-muted">
-                  <span className="font-mono">
+
+                <div className="flex flex-col items-center px-2 text-xs text-ink-muted flex-1 max-w-[125px]">
+                  <span className="font-mono text-[11px]">
                     {formatDuration(flt.durationMinutes)}
                   </span>
-                  <div className="w-16 h-px bg-line-strong my-1" />
-                  <span>Direct</span>
+                  <div className="w-full flex items-center gap-1 my-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-line-strong shrink-0" />
+                    <span className="h-px bg-line-strong flex-1" />
+                    <AirplaneTilt
+                      size={14}
+                      weight="fill"
+                      className="text-brand shrink-0"
+                    />
+                    <span className="h-px bg-line-strong flex-1" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-brand shrink-0" />
+                  </div>
+                  <span className="text-[11px]">Direct</span>
                 </div>
+
                 <div>
                   <p className="font-mono text-lg font-semibold text-ink">
                     {flt.arrivalTime}
@@ -511,18 +550,27 @@ export function TravelBookingClient() {
                 </div>
               </div>
 
-              <div className="lg:col-span-5 space-y-1">
-                <h2 className="text-sm font-semibold text-ink">
-                  {flt.airlineName} ·{" "}
-                  <span className="font-mono font-normal text-ink-secondary">
-                    {flt.flightNumber}
-                  </span>
-                </h2>
-                <p className="text-xs text-ink-secondary">
-                  {flt.aircraft} · {flt.checkedBaggageKg}kg checked +{" "}
-                  {flt.cabinBaggageKg}kg cabin ·{" "}
-                  {flt.refundable ? "Refundable" : "Non-refundable"}
-                </p>
+              {/* Airline Monogram + Aircraft */}
+              <div className="lg:col-span-5 flex items-center gap-3">
+                <span className="w-9 h-9 rounded-lg bg-brand-soft text-brand font-mono text-xs font-semibold flex items-center justify-center shrink-0">
+                  {flt.airlineCode}
+                </span>
+                <div className="space-y-0.5">
+                  <h2 className="font-display text-sm font-semibold text-ink">
+                    {flt.airlineName} ·{" "}
+                    <span className="font-mono font-normal text-ink-secondary">
+                      {flt.flightNumber}
+                    </span>
+                  </h2>
+                  <p className="text-xs text-ink-secondary inline-flex items-center gap-1.5 flex-wrap">
+                    <span>{flt.aircraft}</span>
+                    <span>·</span>
+                    <span className="inline-flex items-center gap-1">
+                      <SuitcaseRolling size={13} className="text-brand" />
+                      {flt.checkedBaggageKg}kg + {flt.cabinBaggageKg}kg
+                    </span>
+                  </p>
+                </div>
               </div>
 
               <div className="lg:col-span-3 flex items-center lg:justify-end justify-between gap-4 pt-2 lg:pt-0 border-t lg:border-t-0 border-line">
@@ -547,7 +595,6 @@ export function TravelBookingClient() {
         </div>
       )}
 
-      {/* Mobile Filter & Sort Sheet */}
       <BottomSheetModal
         open={mobileFiltersOpen}
         onClose={() => setMobileFiltersOpen(false)}

@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  /* Neutral Base + Single Primary Action Accent */
+  /* Neutral Commercial Base + Single Primary Action Accent */
   --bg-canvas: #f8fafc;
   --bg-surface: #ffffff;
   --bg-elevated: #f1f5f9;
@@ -22,7 +22,7 @@
   --status-success: #15803d;
   --status-success-bg: #dcfce7;
 
-  /* Consistent Radius Scale (8px controls, 12px containers/modals) */
+  /* Consistent Radius Scale */
   --radius-control: 0.5rem;
   --radius-surface: 0.75rem;
 
@@ -36,11 +36,11 @@
 
   /* Type Scale */
   --text-page-title: 1.625rem;
-  --text-section-title: 1.125rem;
+  --text-section-title: 1.15rem;
   --text-body: 0.9375rem;
   --text-caption: 0.75rem;
 
-  /* Shadows reserved strictly for overlays (modals, sheets, toasts) */
+  /* Shadows reserved for overlays */
   --shadow-overlay: 0 20px 40px -12px rgb(15 23 42 / 0.22), 0 4px 12px -2px rgb(15 23 42 / 0.08);
 }
 
@@ -82,17 +82,30 @@
   --color-brand-hover: var(--accent-hover);
   --color-brand-soft: var(--accent-soft);
   --color-brand-fg: var(--accent-foreground);
-  --font-sans: var(--font-jakarta);
-  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-outfit);
+  --font-sans: var(--font-dm-sans);
+  --font-mono: var(--font-jetbrains-mono);
 }
 
 body {
   background-color: var(--bg-canvas);
   color: var(--text-primary);
-  font-family: var(--font-jakarta), system-ui, -apple-system, sans-serif;
+  font-family: var(--font-dm-sans), system-ui, -apple-system, sans-serif;
   font-size: var(--text-body);
   line-height: 1.55;
   overflow-x: hidden;
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-outfit), var(--font-dm-sans), system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+.font-mono {
+  font-variant-numeric: tabular-nums;
 }
 
 .shadow-overlay {

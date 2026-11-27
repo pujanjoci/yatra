@@ -12,28 +12,35 @@ import {
   House,
   MapTrifold,
   Moon,
+  PaperPlaneTilt,
   Sun,
 } from "@phosphor-icons/react";
 import { useTrip } from "@/components/providers/TripProvider";
 import { SITE_CONFIG } from "@/lib/config/site";
 
 const NAV_ITEMS = [
-  { href: "/", label: "Home", mobileLabel: "Home" },
-  { href: "/travel", label: "Buses & flights", mobileLabel: "Travel" },
-  { href: "/hotels", label: "Hotels", mobileLabel: "Hotels" },
-  { href: "/explore", label: "Explore", mobileLabel: "Explore" },
-  { href: "/planner", label: "Itinerary", mobileLabel: "Itinerary" },
-  { href: "/my-trips", label: "My Trips", mobileLabel: "Trips" },
+  { href: "/", label: "Home", mobileLabel: "Home", icon: House },
+  {
+    href: "/travel",
+    label: "Buses & flights",
+    mobileLabel: "Travel",
+    icon: AirplaneTilt,
+  },
+  { href: "/hotels", label: "Hotels", mobileLabel: "Hotels", icon: Bed },
+  { href: "/explore", label: "Explore", mobileLabel: "Explore", icon: Compass },
+  {
+    href: "/planner",
+    label: "Itinerary",
+    mobileLabel: "Itinerary",
+    icon: MapTrifold,
+  },
+  {
+    href: "/my-trips",
+    label: "My Trips",
+    mobileLabel: "Trips",
+    icon: Briefcase,
+  },
 ];
-
-const MOBILE_ICONS: Record<string, React.ElementType> = {
-  "/": House,
-  "/travel": AirplaneTilt,
-  "/hotels": Bed,
-  "/explore": Compass,
-  "/planner": MapTrifold,
-  "/my-trips": Briefcase,
-};
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -56,9 +63,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="max-w-6xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">
           <Link
             href="/"
-            className="min-h-[44px] inline-flex items-center text-lg font-bold tracking-tight text-ink rounded-lg px-1"
+            className="min-h-[44px] inline-flex items-center gap-2.5 rounded-lg pr-2"
           >
-            {SITE_CONFIG.name}
+            <span className="w-8 h-8 rounded-lg bg-brand text-brand-fg flex items-center justify-center">
+              <PaperPlaneTilt size={17} weight="fill" />
+            </span>
+            <span className="font-display text-lg font-bold tracking-tight text-ink">
+              {SITE_CONFIG.name}
+            </span>
           </Link>
 
           <nav
@@ -67,16 +79,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           >
             {NAV_ITEMS.map((item) => {
               const active = isRouteActive(item.href);
+              const Icon = item.icon;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`min-h-[40px] px-3.5 py-2 rounded-lg text-sm font-medium transition-colors inline-flex items-center gap-1.5 whitespace-nowrap ${
+                  className={`min-h-[40px] px-3.5 py-2 rounded-lg text-sm font-medium transition-colors inline-flex items-center gap-2 whitespace-nowrap ${
                     active
-                      ? "bg-elevated text-ink font-semibold"
+                      ? "bg-brand-soft text-brand font-semibold"
                       : "text-ink-secondary hover:text-ink hover:bg-elevated/60"
                   }`}
                 >
+                  <Icon size={17} weight={active ? "duotone" : "regular"} />
                   <span>{item.label}</span>
                   {item.href === "/my-trips" && totalBookings > 0 && (
                     <span className="font-mono text-xs text-ink-muted">
@@ -103,11 +117,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <main className="flex-1 pb-20 md:pb-12">{children}</main>
 
-      {/* Minimal Footer with Single Subtle Demo Data Note */}
       <footer className="border-t border-line bg-surface pb-20 md:pb-8 pt-6">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-ink-muted">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <span className="font-semibold text-ink">{SITE_CONFIG.name}</span>
+            <span className="font-display font-semibold text-ink inline-flex items-center gap-1.5">
+              <PaperPlaneTilt size={14} weight="fill" className="text-brand" />
+              {SITE_CONFIG.name}
+            </span>
             <Link href="/travel" className="hover:text-ink">
               Buses & flights
             </Link>
@@ -147,7 +163,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="grid grid-cols-6 h-15">
           {NAV_ITEMS.map((item) => {
             const active = isRouteActive(item.href);
-            const Icon = MOBILE_ICONS[item.href];
+            const Icon = item.icon;
             return (
               <Link
                 key={item.href}

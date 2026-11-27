@@ -1,9 +1,21 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
-import { BookmarkSimple, Plus } from "@phosphor-icons/react";
+import {
+  AirplaneTilt,
+  ArrowRight,
+  Bed,
+  BookmarkSimple,
+  Bus,
+  CalendarBlank,
+  CarProfile,
+  MapTrifold,
+  Plus,
+} from "@phosphor-icons/react";
 import { CITIES } from "@/lib/data/cities";
+import { CITY_MEDIA } from "@/lib/config/media";
 import { DESTINATION_PLACES } from "@/lib/data/destinations";
 import {
   estimateLocalTransit,
@@ -99,9 +111,10 @@ export function MyTripsClient() {
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
-      {/* Direct Heading + Upcoming / Past Filter */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
-        <h1 className="text-xl sm:text-2xl font-semibold text-ink">My Trips</h1>
+        <h1 className="font-display text-xl sm:text-2xl font-semibold text-ink">
+          My Trips
+        </h1>
 
         <div className="flex flex-wrap items-center gap-2">
           <FilterChip
@@ -143,7 +156,6 @@ export function MyTripsClient() {
         />
       ) : (
         <>
-          {/* Trip Switcher if multiple */}
           {visibleTrips.length > 1 && (
             <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
               {visibleTrips.map((t) => {
@@ -166,30 +178,49 @@ export function MyTripsClient() {
             </div>
           )}
 
-          {/* Trip Summary Header */}
-          <section className="rounded-xl border border-line bg-surface p-5 space-y-4">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <h2 className="text-lg sm:text-xl font-semibold text-ink">
-                  {selectedTrip.title}
-                </h2>
-                <p className="text-xs sm:text-sm text-ink-secondary mt-0.5">
-                  {CITIES[selectedTrip.origin].name} to{" "}
-                  {CITIES[selectedTrip.destination].name} ·{" "}
-                  <span className="font-mono">
-                    {selectedTrip.startDate} to {selectedTrip.endDate}
-                  </span>{" "}
-                  · {selectedTrip.travelers}{" "}
-                  {selectedTrip.travelers === 1 ? "traveler" : "travelers"}
-                </p>
+          {/* Trip Summary Header with Destination Photo & Route Graphic */}
+          <section className="rounded-xl border border-line bg-surface p-4 sm:p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <div className="relative w-16 h-16 rounded-lg overflow-hidden border border-line shrink-0 bg-elevated">
+                  <Image
+                    src={
+                      CITY_MEDIA[selectedTrip.destination]?.src ??
+                      selectedTrip.coverImage
+                    }
+                    alt={CITIES[selectedTrip.destination].name}
+                    fill
+                    sizes="64px"
+                    className="object-cover"
+                  />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2 font-display text-lg sm:text-xl font-semibold text-ink">
+                    <span>{CITIES[selectedTrip.origin].name}</span>
+                    <ArrowRight size={15} className="text-brand" />
+                    <span>{CITIES[selectedTrip.destination].name}</span>
+                  </div>
+                  <p className="text-xs sm:text-sm text-ink-secondary mt-0.5 inline-flex items-center gap-1.5">
+                    <CalendarBlank size={14} className="text-brand" />
+                    <span className="font-mono">
+                      {selectedTrip.startDate} to {selectedTrip.endDate}
+                    </span>
+                    <span>·</span>
+                    <span>
+                      {selectedTrip.travelers}{" "}
+                      {selectedTrip.travelers === 1 ? "traveler" : "travelers"}
+                    </span>
+                  </p>
+                </div>
               </div>
 
               <Link
                 href="/planner"
                 onClick={() => setActiveTripId(selectedTrip.id)}
-                className="min-h-[40px] px-4 rounded-lg bg-brand hover:bg-brand-hover text-brand-fg text-sm font-medium inline-flex items-center"
+                className="min-h-[40px] px-4 rounded-lg bg-brand hover:bg-brand-hover text-brand-fg text-sm font-medium inline-flex items-center gap-1.5"
               >
-                Edit itinerary
+                <MapTrifold size={16} />
+                <span>Edit itinerary</span>
               </Link>
             </div>
 
@@ -222,12 +253,11 @@ export function MyTripsClient() {
           </section>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            {/* Left: Bookings & Local Transfer */}
             <div className="lg:col-span-7 space-y-8">
               {/* Transport Bookings */}
               <section className="space-y-3">
                 <div className="flex items-baseline justify-between">
-                  <h3 className="text-base font-semibold text-ink">
+                  <h3 className="font-display text-base font-semibold text-ink">
                     Transport
                   </h3>
                   <Link
@@ -247,43 +277,60 @@ export function MyTripsClient() {
                 ) : (
                   <div className="rounded-xl border border-line bg-surface divide-y divide-line">
                     {selectedTrip.busBookings.map((bk) => (
-                      <div key={bk.id} className="p-4 space-y-2 text-sm">
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <p className="font-semibold text-ink">
-                              {bk.schedule.operatorName} · {bk.schedule.busType}
-                            </p>
-                            <p className="text-xs text-ink-secondary mt-0.5">
-                              <span className="font-mono">{bk.travelDate}</span>{" "}
-                              ·{" "}
-                              <span className="font-mono">
-                                {bk.schedule.departureTime} -{" "}
-                                {bk.schedule.arrivalTime}
-                              </span>{" "}
-                              · Seats{" "}
-                              <span className="font-mono">
-                                {bk.selectedSeatIds.join(", ")}
+                      <div
+                        key={bk.id}
+                        className="p-4 flex items-start gap-3.5 text-sm"
+                      >
+                        <span className="w-9 h-9 rounded-lg bg-brand-soft text-brand flex items-center justify-center shrink-0 mt-0.5">
+                          <Bus size={18} weight="duotone" />
+                        </span>
+                        <div className="flex-1 min-w-0 space-y-1">
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <p className="font-semibold text-ink">
+                                {bk.schedule.operatorName} ·{" "}
+                                {bk.schedule.busType}
+                              </p>
+                              <p className="text-xs text-ink-secondary mt-0.5">
+                                <span className="font-mono">
+                                  {bk.travelDate}
+                                </span>{" "}
+                                ·{" "}
+                                <span className="font-mono">
+                                  {bk.schedule.departureTime} -{" "}
+                                  {bk.schedule.arrivalTime}
+                                </span>{" "}
+                                · Seats{" "}
+                                <span className="font-mono">
+                                  {bk.selectedSeatIds.join(", ")}
+                                </span>
+                              </p>
+                            </div>
+                            <div className="text-right shrink-0">
+                              <span className="font-mono font-semibold text-ink block">
+                                {formatNpr(bk.totalPriceNpr)}
                               </span>
-                            </p>
+                              <span className="font-mono text-xs text-ink-muted">
+                                {bk.pnr} · Demo
+                              </span>
+                            </div>
                           </div>
-                          <div className="text-right shrink-0">
-                            <span className="font-mono font-semibold text-ink block">
-                              {formatNpr(bk.totalPriceNpr)}
-                            </span>
-                            <span className="font-mono text-xs text-ink-muted">
-                              {bk.pnr} · Demo
-                            </span>
-                          </div>
+                          <p className="text-xs text-ink-muted">
+                            Boarding: {bk.boardingPoint}
+                          </p>
                         </div>
-                        <p className="text-xs text-ink-muted">
-                          Boarding: {bk.boardingPoint}
-                        </p>
                       </div>
                     ))}
 
                     {selectedTrip.flightBookings.map((flt) => (
-                      <div key={flt.id} className="p-4 space-y-1.5 text-sm">
-                        <div className="flex items-start justify-between gap-2">
+                      <div
+                        key={flt.id}
+                        className="p-4 flex items-start gap-3.5 text-sm"
+                      >
+                        <span className="w-9 h-9 rounded-lg bg-brand-soft text-brand flex items-center justify-center shrink-0 mt-0.5">
+                          <AirplaneTilt size={18} weight="duotone" />
+                        </span>
+                        <div className="flex-1 min-w-0 flex items-start justify-between gap-2">
                           <div>
                             <p className="font-semibold text-ink">
                               {flt.outboundFlight.airlineName}{" "}
@@ -324,7 +371,9 @@ export function MyTripsClient() {
               {/* Hotel Reservations */}
               <section className="space-y-3">
                 <div className="flex items-baseline justify-between">
-                  <h3 className="text-base font-semibold text-ink">Hotels</h3>
+                  <h3 className="font-display text-base font-semibold text-ink">
+                    Hotels
+                  </h3>
                   <Link
                     href={`/hotels?city=${selectedTrip.destination}`}
                     className="text-xs font-medium text-brand hover:underline"
@@ -343,31 +392,43 @@ export function MyTripsClient() {
                     {selectedTrip.hotelBookings.map((htl) => (
                       <div
                         key={htl.id}
-                        className="p-4 flex items-start justify-between gap-3 text-sm"
+                        className="p-4 flex items-start gap-3.5 text-sm"
                       >
-                        <div>
-                          <Link
-                            href={`/hotels/${htl.hotelSlug}`}
-                            className="font-semibold text-ink hover:text-brand"
-                          >
-                            {htl.hotelName}
-                          </Link>
-                          <p className="text-xs text-ink-secondary mt-0.5">
-                            {htl.roomName} · {htl.neighborhood}
-                          </p>
-                          <p className="font-mono text-xs text-ink-muted mt-1">
-                            {htl.checkInDate} to {htl.checkOutDate} (
-                            {htl.nights} {htl.nights === 1 ? "night" : "nights"}
-                            )
-                          </p>
+                        <div className="relative w-14 h-14 rounded-lg overflow-hidden border border-line shrink-0 bg-elevated">
+                          <Image
+                            src={htl.heroImage}
+                            alt={htl.hotelName}
+                            fill
+                            sizes="56px"
+                            className="object-cover"
+                          />
                         </div>
-                        <div className="text-right shrink-0">
-                          <span className="font-mono font-semibold text-ink block">
-                            {formatNpr(htl.totalPriceNpr)}
-                          </span>
-                          <span className="font-mono text-xs text-ink-muted">
-                            {htl.confirmationCode} · Demo
-                          </span>
+                        <div className="flex-1 min-w-0 flex items-start justify-between gap-3">
+                          <div>
+                            <Link
+                              href={`/hotels/${htl.hotelSlug}`}
+                              className="font-semibold text-ink hover:text-brand inline-flex items-center gap-1.5"
+                            >
+                              <Bed size={15} className="text-brand shrink-0" />
+                              <span>{htl.hotelName}</span>
+                            </Link>
+                            <p className="text-xs text-ink-secondary mt-0.5">
+                              {htl.roomName} · {htl.neighborhood}
+                            </p>
+                            <p className="font-mono text-xs text-ink-muted mt-1">
+                              {htl.checkInDate} to {htl.checkOutDate} (
+                              {htl.nights}{" "}
+                              {htl.nights === 1 ? "night" : "nights"})
+                            </p>
+                          </div>
+                          <div className="text-right shrink-0">
+                            <span className="font-mono font-semibold text-ink block">
+                              {formatNpr(htl.totalPriceNpr)}
+                            </span>
+                            <span className="font-mono text-xs text-ink-muted">
+                              {htl.confirmationCode} · Demo
+                            </span>
+                          </div>
                         </div>
                       </div>
                     ))}
@@ -378,12 +439,15 @@ export function MyTripsClient() {
               {/* Arrival Transfer */}
               {arrivalTransfer && (
                 <section className="space-y-3">
-                  <h3 className="text-base font-semibold text-ink">
+                  <h3 className="font-display text-base font-semibold text-ink">
                     Transfer to hotel
                   </h3>
                   <div className="rounded-xl border border-line bg-surface divide-y divide-line text-xs">
-                    <div className="p-3 text-ink-secondary">
-                      {arrivalTransfer.hubName} to {arrivalTransfer.hotelName}
+                    <div className="p-3 text-ink-secondary flex items-center gap-2">
+                      <CarProfile size={15} className="text-brand shrink-0" />
+                      <span>
+                        {arrivalTransfer.hubName} to {arrivalTransfer.hotelName}
+                      </span>
                     </div>
                     {arrivalTransfer.options.map((opt) => (
                       <div
@@ -411,7 +475,7 @@ export function MyTripsClient() {
             <div className="lg:col-span-5 space-y-8">
               <section className="space-y-3">
                 <div className="flex items-baseline justify-between">
-                  <h3 className="text-base font-semibold text-ink">
+                  <h3 className="font-display text-base font-semibold text-ink">
                     Itinerary
                   </h3>
                   <Link
@@ -466,7 +530,7 @@ export function MyTripsClient() {
 
               <section className="space-y-3">
                 <div className="flex items-baseline justify-between">
-                  <h3 className="text-base font-semibold text-ink">
+                  <h3 className="font-display text-base font-semibold text-ink">
                     Saved places ({savedPlaces.length})
                   </h3>
                   <Link
