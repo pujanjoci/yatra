@@ -1,0 +1,528 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import Link from "next/link";
+import { BookmarkSimple, Plus } from "@phosphor-icons/react";
+import { CITIES } from "@/lib/data/cities";
+import { DESTINATION_PLACES } from "@/lib/data/destinations";
+import {
+  estimateLocalTransit,
+  formatDuration,
+  formatNpr,
+} from "@/lib/services/travelService";
+import { useTrip } from "@/components/providers/TripProvider";
+import {
+  Button,
+  DemoNote,
+  EmptyState,
+  FilterChip,
+} from "@/components/ui/primitives";
+
+export function MyTripsClient() {
+  const {
+    trips,
+    activeTrip,
+    setActiveTripId,
+    toggleSavedPlace,
+    addPlaceToItinerary,
+    resetDemoData,
+  } = useTrip();
+
+  const [tab, setTab] = useState<"upcoming" | "completed">("upcoming");
+
+  const visibleTrips = useMemo(
+    () => trips.filter((t) => t.status === tab),
+    [trips, tab]
+  );
+
+  const selectedTrip = useMemo(() => {
+    if (activeTrip.status === tab) return activeTrip;
+    return visibleTrips[0] ?? null;
+  }, [activeTrip, tab, visibleTrips]);
+
+  const savedPlaces = useMemo(() => {
+    if (!selectedTrip) return [];
+    return DESTINATION_PLACES.filter((p) =>
+      selectedTrip.savedPlaceIds.includes(p.id)
+    );
+  }, [selectedTrip]);
+
+  const costSummary = useMemo(() => {
+    if (!selectedTrip) {
+      return { transport: 0, hotel: 0, activities: 0, total: 0 };
+    }
+    const busCost = selectedTrip.busBookings.reduce(
+      (s, b) => s + b.totalPriceNpr,
+      0
+    );
+    const flightCost = selectedTrip.flightBookings.reduce(
+      (s, f) => s + f.totalPriceNpr,
+      0
+    );
+    const hotelCost = selectedTrip.hotelBookings.reduce(
+      (s, h) => s + h.totalPriceNpr,
+      0
+    );
+    const activityCost = selectedTrip.itineraryDays.reduce(
+      (s, d) =>
+        s +
+        d.items.reduce(
+          (acc, it) => acc + it.estimatedCostNpr * selectedTrip.travelers,
+          0
+        ),
+      0
+    );
+    return {
+      transport: busCost + flightCost,
+      hotel: hotelCost,
+      activities: activityCost,
+      total: busCost + flightCost + hotelCost + activityCost,
+    };
+  }, [selectedTrip]);
+
+  const arrivalTransfer = useMemo(() => {
+    if (!selectedTrip) return null;
+    const primaryHotel = selectedTrip.hotelBookings[0];
+    if (!primaryHotel) return null;
+    const cityHubCoords = CITIES[selectedTrip.destination].coordinates;
+    const options = estimateLocalTransit(
+      selectedTrip.destination,
+      cityHubCoords,
+      primaryHotel.coordinates
+    );
+    return {
+      hubName: CITIES[selectedTrip.destination].popularHubs[0],
+      hotelName: primaryHotel.hotelName,
+      options: options.slice(0, 2),
+    };
+  }, [selectedTrip]);
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
+      {/* Direct Heading + Upcoming / Past Filter */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+        <h1 className="text-xl sm:text-2xl font-semibold text-ink">My Trips</h1>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <FilterChip
+            active={tab === "upcoming"}
+            onClick={() => setTab("upcoming")}
+          >
+            Upcoming ({trips.filter((t) => t.status === "upcoming").length})
+          </FilterChip>
+          <FilterChip
+            active={tab === "completed"}
+            onClick={() => setTab("completed")}
+          >
+            Past ({trips.filter((t) => t.status === "completed").length})
+          </FilterChip>
+
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={resetDemoData}
+          >
+            Reset demo
+          </Button>
+        </div>
+      </div>
+
+      {!selectedTrip ? (
+        <EmptyState
+          title="No trips yet."
+          description="Search for a bus, flight, or hotel to start one."
+          action={
+            <Link
+              href="/"
+              className="min-h-[40px] px-4 rounded-lg bg-brand text-brand-fg text-sm font-medium inline-flex items-center"
+            >
+              Search travel
+            </Link>
+          }
+        />
+      ) : (
+        <>
+          {/* Trip Switcher if multiple */}
+          {visibleTrips.length > 1 && (
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+              {visibleTrips.map((t) => {
+                const active = t.id === selectedTrip.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setActiveTripId(t.id)}
+                    className={`min-h-[40px] px-3.5 rounded-lg border text-xs font-medium shrink-0 cursor-pointer ${
+                      active
+                        ? "border-brand bg-brand-soft text-brand font-semibold"
+                        : "border-line bg-surface text-ink-secondary hover:text-ink"
+                    }`}
+                  >
+                    {t.title} ({t.startDate})
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Trip Summary Header */}
+          <section className="rounded-xl border border-line bg-surface p-5 space-y-4">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <h2 className="text-lg sm:text-xl font-semibold text-ink">
+                  {selectedTrip.title}
+                </h2>
+                <p className="text-xs sm:text-sm text-ink-secondary mt-0.5">
+                  {CITIES[selectedTrip.origin].name} to{" "}
+                  {CITIES[selectedTrip.destination].name} ·{" "}
+                  <span className="font-mono">
+                    {selectedTrip.startDate} to {selectedTrip.endDate}
+                  </span>{" "}
+                  · {selectedTrip.travelers}{" "}
+                  {selectedTrip.travelers === 1 ? "traveler" : "travelers"}
+                </p>
+              </div>
+
+              <Link
+                href="/planner"
+                onClick={() => setActiveTripId(selectedTrip.id)}
+                className="min-h-[40px] px-4 rounded-lg bg-brand hover:bg-brand-hover text-brand-fg text-sm font-medium inline-flex items-center"
+              >
+                Edit itinerary
+              </Link>
+            </div>
+
+            <div className="pt-4 border-t border-line grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+              <div>
+                <span className="text-ink-muted block">Transport</span>
+                <span className="font-mono text-sm font-semibold text-ink">
+                  {formatNpr(costSummary.transport)}
+                </span>
+              </div>
+              <div>
+                <span className="text-ink-muted block">Hotels</span>
+                <span className="font-mono text-sm font-semibold text-ink">
+                  {formatNpr(costSummary.hotel)}
+                </span>
+              </div>
+              <div>
+                <span className="text-ink-muted block">Activities</span>
+                <span className="font-mono text-sm font-semibold text-ink">
+                  {formatNpr(costSummary.activities)}
+                </span>
+              </div>
+              <div>
+                <span className="text-ink-muted block">Total (est.)</span>
+                <span className="font-mono text-sm font-semibold text-brand">
+                  {formatNpr(costSummary.total)}
+                </span>
+              </div>
+            </div>
+          </section>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            {/* Left: Bookings & Local Transfer */}
+            <div className="lg:col-span-7 space-y-8">
+              {/* Transport Bookings */}
+              <section className="space-y-3">
+                <div className="flex items-baseline justify-between">
+                  <h3 className="text-base font-semibold text-ink">
+                    Transport
+                  </h3>
+                  <Link
+                    href={`/travel?origin=${selectedTrip.origin}&destination=${selectedTrip.destination}&date=${selectedTrip.startDate}`}
+                    className="text-xs font-medium text-brand hover:underline"
+                  >
+                    Add bus or flight
+                  </Link>
+                </div>
+
+                {selectedTrip.busBookings.length === 0 &&
+                selectedTrip.flightBookings.length === 0 ? (
+                  <EmptyState
+                    title="No transport booked."
+                    description={`Search buses or flights from ${CITIES[selectedTrip.origin].name} to ${CITIES[selectedTrip.destination].name}.`}
+                  />
+                ) : (
+                  <div className="rounded-xl border border-line bg-surface divide-y divide-line">
+                    {selectedTrip.busBookings.map((bk) => (
+                      <div key={bk.id} className="p-4 space-y-2 text-sm">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <p className="font-semibold text-ink">
+                              {bk.schedule.operatorName} · {bk.schedule.busType}
+                            </p>
+                            <p className="text-xs text-ink-secondary mt-0.5">
+                              <span className="font-mono">{bk.travelDate}</span>{" "}
+                              ·{" "}
+                              <span className="font-mono">
+                                {bk.schedule.departureTime} -{" "}
+                                {bk.schedule.arrivalTime}
+                              </span>{" "}
+                              · Seats{" "}
+                              <span className="font-mono">
+                                {bk.selectedSeatIds.join(", ")}
+                              </span>
+                            </p>
+                          </div>
+                          <div className="text-right shrink-0">
+                            <span className="font-mono font-semibold text-ink block">
+                              {formatNpr(bk.totalPriceNpr)}
+                            </span>
+                            <span className="font-mono text-xs text-ink-muted">
+                              {bk.pnr} · Demo
+                            </span>
+                          </div>
+                        </div>
+                        <p className="text-xs text-ink-muted">
+                          Boarding: {bk.boardingPoint}
+                        </p>
+                      </div>
+                    ))}
+
+                    {selectedTrip.flightBookings.map((flt) => (
+                      <div key={flt.id} className="p-4 space-y-1.5 text-sm">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <p className="font-semibold text-ink">
+                              {flt.outboundFlight.airlineName}{" "}
+                              <span className="font-mono font-normal">
+                                {flt.outboundFlight.flightNumber}
+                              </span>{" "}
+                              ({flt.outboundFlight.originAirport} to{" "}
+                              {flt.outboundFlight.destinationAirport})
+                            </p>
+                            <p className="text-xs text-ink-secondary mt-0.5">
+                              <span className="font-mono">
+                                {flt.departureDate}
+                              </span>{" "}
+                              ·{" "}
+                              <span className="font-mono">
+                                {flt.outboundFlight.departureTime} -{" "}
+                                {flt.outboundFlight.arrivalTime}
+                              </span>{" "}
+                              · {flt.passengers}{" "}
+                              {flt.passengers === 1 ? "traveler" : "travelers"}
+                            </p>
+                          </div>
+                          <div className="text-right shrink-0">
+                            <span className="font-mono font-semibold text-ink block">
+                              {formatNpr(flt.totalPriceNpr)}
+                            </span>
+                            <span className="font-mono text-xs text-ink-muted">
+                              {flt.pnr} · Demo
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+
+              {/* Hotel Reservations */}
+              <section className="space-y-3">
+                <div className="flex items-baseline justify-between">
+                  <h3 className="text-base font-semibold text-ink">Hotels</h3>
+                  <Link
+                    href={`/hotels?city=${selectedTrip.destination}`}
+                    className="text-xs font-medium text-brand hover:underline"
+                  >
+                    Find hotels
+                  </Link>
+                </div>
+
+                {selectedTrip.hotelBookings.length === 0 ? (
+                  <EmptyState
+                    title="No hotel reserved."
+                    description={`Browse hotels in ${CITIES[selectedTrip.destination].name}.`}
+                  />
+                ) : (
+                  <div className="rounded-xl border border-line bg-surface divide-y divide-line">
+                    {selectedTrip.hotelBookings.map((htl) => (
+                      <div
+                        key={htl.id}
+                        className="p-4 flex items-start justify-between gap-3 text-sm"
+                      >
+                        <div>
+                          <Link
+                            href={`/hotels/${htl.hotelSlug}`}
+                            className="font-semibold text-ink hover:text-brand"
+                          >
+                            {htl.hotelName}
+                          </Link>
+                          <p className="text-xs text-ink-secondary mt-0.5">
+                            {htl.roomName} · {htl.neighborhood}
+                          </p>
+                          <p className="font-mono text-xs text-ink-muted mt-1">
+                            {htl.checkInDate} to {htl.checkOutDate} (
+                            {htl.nights} {htl.nights === 1 ? "night" : "nights"}
+                            )
+                          </p>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <span className="font-mono font-semibold text-ink block">
+                            {formatNpr(htl.totalPriceNpr)}
+                          </span>
+                          <span className="font-mono text-xs text-ink-muted">
+                            {htl.confirmationCode} · Demo
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+
+              {/* Arrival Transfer */}
+              {arrivalTransfer && (
+                <section className="space-y-3">
+                  <h3 className="text-base font-semibold text-ink">
+                    Transfer to hotel
+                  </h3>
+                  <div className="rounded-xl border border-line bg-surface divide-y divide-line text-xs">
+                    <div className="p-3 text-ink-secondary">
+                      {arrivalTransfer.hubName} to {arrivalTransfer.hotelName}
+                    </div>
+                    {arrivalTransfer.options.map((opt) => (
+                      <div
+                        key={opt.id}
+                        className="p-3 flex items-center justify-between gap-2"
+                      >
+                        <span className="font-medium text-ink">
+                          {opt.providerName}{" "}
+                          <span className="font-normal text-ink-muted">
+                            ({opt.distanceKm} km, ~{opt.estimatedMinutes} min)
+                          </span>
+                        </span>
+                        <span className="font-mono font-semibold text-ink">
+                          {formatNpr(opt.estimatedFareMinNpr)} -{" "}
+                          {formatNpr(opt.estimatedFareMaxNpr)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+            </div>
+
+            {/* Right: Itinerary & Saved Places */}
+            <div className="lg:col-span-5 space-y-8">
+              <section className="space-y-3">
+                <div className="flex items-baseline justify-between">
+                  <h3 className="text-base font-semibold text-ink">
+                    Itinerary
+                  </h3>
+                  <Link
+                    href="/planner"
+                    onClick={() => setActiveTripId(selectedTrip.id)}
+                    className="text-xs font-medium text-brand hover:underline"
+                  >
+                    Open planner
+                  </Link>
+                </div>
+
+                <div className="rounded-xl border border-line bg-surface divide-y divide-line">
+                  {selectedTrip.itineraryDays.map((day) => (
+                    <div key={day.dayNumber} className="p-4 space-y-2 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-ink">
+                          Day {day.dayNumber}
+                        </span>
+                        {day.date && (
+                          <span className="font-mono text-ink-muted">
+                            {day.date}
+                          </span>
+                        )}
+                      </div>
+
+                      {day.items.length === 0 ? (
+                        <p className="text-ink-muted">No stops scheduled.</p>
+                      ) : (
+                        <ul className="space-y-1.5">
+                          {day.items.map((it) => (
+                            <li
+                              key={it.id}
+                              className="flex items-center justify-between gap-2 text-ink-secondary"
+                            >
+                              <span className="truncate">
+                                <span className="font-mono text-ink mr-2">
+                                  {it.startTime}
+                                </span>
+                                {it.title}
+                              </span>
+                              <span className="font-mono text-ink-muted shrink-0">
+                                {formatDuration(it.durationMinutes)}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              <section className="space-y-3">
+                <div className="flex items-baseline justify-between">
+                  <h3 className="text-base font-semibold text-ink">
+                    Saved places ({savedPlaces.length})
+                  </h3>
+                  <Link
+                    href={`/explore?city=${selectedTrip.destination}`}
+                    className="text-xs font-medium text-brand hover:underline"
+                  >
+                    Explore
+                  </Link>
+                </div>
+
+                {savedPlaces.length === 0 ? (
+                  <EmptyState title="No saved places." />
+                ) : (
+                  <div className="rounded-xl border border-line bg-surface divide-y divide-line">
+                    {savedPlaces.map((pl) => (
+                      <div
+                        key={pl.id}
+                        className="p-3 flex items-center justify-between gap-3 text-xs"
+                      >
+                        <div className="min-w-0">
+                          <p className="font-medium text-ink truncate">
+                            {pl.name}
+                          </p>
+                          <p className="text-ink-muted truncate">
+                            {pl.neighborhood}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => addPlaceToItinerary(pl, 1)}
+                            className="min-h-[36px] px-2.5 rounded-lg border border-line-strong bg-surface hover:border-brand font-medium text-ink inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <Plus size={12} />
+                            <span>Day 1</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => toggleSavedPlace(pl.id, pl.city)}
+                            aria-label={`Remove ${pl.name}`}
+                            className="w-9 h-9 rounded-lg border border-line bg-surface text-brand flex items-center justify-center cursor-pointer"
+                          >
+                            <BookmarkSimple size={14} weight="fill" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </div>
+          </div>
+
+          <DemoNote />
+        </>
+      )}
+    </div>
+  );
+}

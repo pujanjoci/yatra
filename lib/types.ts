@@ -1,0 +1,317 @@
+export type CityId =
+  | "kathmandu"
+  | "pokhara"
+  | "chitwan"
+  | "lumbini"
+  | "nagarkot"
+  | "mustang";
+
+export interface Coordinates {
+  lat: number;
+  lng: number;
+}
+
+export interface CityInfo {
+  id: CityId;
+  name: string;
+  region: string;
+  tagline: string;
+  description: string;
+  elevationMeters: number;
+  bestSeason: string;
+  heroImage: string;
+  coordinates: Coordinates;
+  hasAirport: boolean;
+  airportCode?: string;
+  popularHubs: string[];
+}
+
+export type TravelPreference = "balanced" | "comfort" | "budget" | "fastest";
+
+export interface UnifiedSearchQuery {
+  origin: CityId;
+  destination: CityId;
+  departureDate: string;
+  returnDate: string;
+  travelers: number;
+  preference: TravelPreference;
+}
+
+/* ---------------- BUS BOOKING (SewaYatra Inspired) ---------------- */
+
+export type BusType =
+  | "VIP Sofa Air-Suspension"
+  | "Super Deluxe 2x2"
+  | "Tourist AC Deluxe"
+  | "Executive Sleeper + Seater";
+
+export type SeatStatus = "available" | "booked" | "selected";
+
+export interface BusSeat {
+  id: string; // e.g., "A1", "A2", "B1"
+  row: number;
+  col: number; // 0, 1, (aisle), 2, 3 or 0, (aisle), 1, 2 for 2x1
+  deck: "lower" | "upper";
+  priceNpr: number;
+  isBooked: boolean;
+  type: "sofa" | "standard" | "sleeper";
+}
+
+export interface BusSchedule {
+  id: string;
+  operatorName: string;
+  operatorRating: number;
+  reviewCount: number;
+  origin: CityId;
+  destination: CityId;
+  departureTime: string; // "07:00"
+  arrivalTime: string; // "14:30"
+  durationMinutes: number;
+  shift: "Morning" | "Day" | "Night";
+  busType: BusType;
+  layoutType: "2x1" | "2x2";
+  priceNpr: number;
+  amenities: string[];
+  boardingPoints: { name: string; time: string }[];
+  droppingPoints: { name: string; time: string }[];
+  cancellationPolicy: string;
+  totalSeats: number;
+  availableSeats: number;
+  bookedSeatIds: string[];
+}
+
+export interface PassengerDetail {
+  fullName: string;
+  age: number;
+  phone: string;
+  email: string;
+}
+
+export interface BusBookingRecord {
+  id: string;
+  pnr: string;
+  isDemo: true;
+  bookedAt: string;
+  travelDate: string;
+  schedule: BusSchedule;
+  selectedSeatIds: string[];
+  boardingPoint: string;
+  droppingPoint: string;
+  primaryPassenger: PassengerDetail;
+  passengerCount: number;
+  totalPriceNpr: number;
+  status: "Demo booking" | "Sample booking (Demo)" | "Confirmed (Demo)";
+}
+
+/* ---------------- FLIGHT BOOKING ---------------- */
+
+export interface FlightOffer {
+  id: string;
+  airlineName: string;
+  airlineCode: string;
+  flightNumber: string;
+  aircraft: string;
+  origin: CityId;
+  originAirport: string;
+  destination: CityId;
+  destinationAirport: string;
+  departureTime: string;
+  arrivalTime: string;
+  durationMinutes: number;
+  cabinBaggageKg: number;
+  checkedBaggageKg: number;
+  refundable: boolean;
+  priceNpr: number;
+  seatsRemaining: number;
+  fareClass: " Saver" | "Flexi" | "Mountain View Flex";
+}
+
+export interface FlightBookingRecord {
+  id: string;
+  pnr: string;
+  isDemo: true;
+  bookedAt: string;
+  departureDate: string;
+  returnDate?: string;
+  outboundFlight: FlightOffer;
+  passengers: number;
+  contactName: string;
+  contactEmail: string;
+  contactPhone: string;
+  totalPriceNpr: number;
+  status: "Demo booking" | "Sample booking (Demo)" | "Confirmed (Demo)";
+}
+
+/* ---------------- HOTEL BOOKING (The Grand Inspired) ---------------- */
+
+export interface RoomTier {
+  id: string;
+  name: string;
+  bedConfig: string;
+  maxGuests: number;
+  sizeSqm: number;
+  pricePerNightNpr: number;
+  breakfastIncluded: boolean;
+  freeCancellation: boolean;
+  availableRooms: number;
+  highlights: string[];
+  image: string;
+}
+
+export interface HotelProperty {
+  id: string;
+  slug: string;
+  name: string;
+  city: CityId;
+  neighborhood: string;
+  address: string;
+  coordinates: Coordinates;
+  starCategory: 3 | 4 | 5;
+  guestRating: number;
+  reviewCount: number;
+  shortSummary: string;
+  description: string;
+  heroImage: string;
+  gallery: string[];
+  amenities: string[];
+  checkInTime: string;
+  checkOutTime: string;
+  startingPriceNpr: number;
+  propertyTag: string;
+  rooms: RoomTier[];
+}
+
+export interface HotelBookingRecord {
+  id: string;
+  confirmationCode: string;
+  isDemo: true;
+  bookedAt: string;
+  hotelId: string;
+  hotelSlug: string;
+  hotelName: string;
+  city: CityId;
+  neighborhood: string;
+  coordinates: Coordinates;
+  heroImage: string;
+  roomId: string;
+  roomName: string;
+  checkInDate: string;
+  checkOutDate: string;
+  nights: number;
+  guests: number;
+  guestName: string;
+  guestEmail: string;
+  guestPhone: string;
+  specialRequests?: string;
+  totalPriceNpr: number;
+  status: "Demo booking" | "Sample booking (Demo)" | "Confirmed (Demo)";
+}
+
+/* ---------------- EXPLORE DESTINATIONS ---------------- */
+
+export type PlaceCategory =
+  | "Popular attractions"
+  | "Historical places"
+  | "Cultural destinations"
+  | "Temples and religious sites"
+  | "Nature and scenic places"
+  | "Restaurants and cafes"
+  | "Shopping"
+  | "Activities and experiences"
+  | "Local spots";
+
+export interface DestinationPlace {
+  id: string;
+  city: CityId;
+  name: string;
+  category: PlaceCategory;
+  neighborhood: string;
+  shortDescription: string;
+  estimatedDurationMinutes: number;
+  estimatedCostNpr: number; // 0 for free entry
+  costNote: string;
+  bestTimeOfDay: "Morning" | "Afternoon" | "Evening" | "Anytime";
+  rating: number;
+  image: string;
+  coordinates: Coordinates;
+  tags: string[];
+}
+
+/* ---------------- SMART TRIP PLANNER & ITINERARY ---------------- */
+
+export interface ItineraryItem {
+  id: string;
+  placeId?: string; // linked DestinationPlace or undefined for custom item
+  title: string;
+  neighborhood: string;
+  category: PlaceCategory | "Custom activity";
+  startTime: string; // e.g., "09:00"
+  durationMinutes: number;
+  estimatedCostNpr: number;
+  notes: string;
+  coordinates: Coordinates;
+  image?: string;
+}
+
+export interface ItineraryDay {
+  dayNumber: number;
+  date?: string;
+  title: string;
+  items: ItineraryItem[];
+}
+
+/**
+ * Future-ready schema for AI Itinerary Generation integration
+ */
+export interface AIItineraryPromptSchema {
+  destination: CityId;
+  durationDays: number;
+  budgetTier: "budget" | "moderate" | "luxury";
+  interests: PlaceCategory[];
+  companions: "solo" | "couple" | "family" | "friends";
+  pacePreference: "relaxed" | "balanced" | "packed";
+}
+
+/* ---------------- LOCAL TRANSPORTATION & RIDE-SHARING ---------------- */
+
+export type LocalTransitMode =
+  | "ride-share-bike"
+  | "ride-share-car"
+  | "metered-taxi"
+  | "local-bus"
+  | "walking";
+
+export interface LocalTransitEstimate {
+  id: string;
+  providerName: string;
+  mode: LocalTransitMode;
+  vehicleLabel: string;
+  distanceKm: number;
+  estimatedMinutes: number;
+  estimatedFareMinNpr: number;
+  estimatedFareMaxNpr: number;
+  integrationType: "external-deeplink" | "public-transit-info" | "walk-route";
+  externalUrl?: string;
+  availabilityNote: string;
+  honestDisclosure: string;
+}
+
+/* ---------------- UNIFIED TRIP DOSSIER ---------------- */
+
+export interface Trip {
+  id: string;
+  title: string;
+  origin: CityId;
+  destination: CityId;
+  startDate: string;
+  endDate: string;
+  travelers: number;
+  status: "upcoming" | "completed";
+  coverImage: string;
+  busBookings: BusBookingRecord[];
+  flightBookings: FlightBookingRecord[];
+  hotelBookings: HotelBookingRecord[];
+  savedPlaceIds: string[];
+  itineraryDays: ItineraryDay[];
+  notes?: string;
+}
