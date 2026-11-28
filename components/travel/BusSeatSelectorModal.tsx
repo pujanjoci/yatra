@@ -25,6 +25,8 @@ import {
   fieldInputClass,
 } from "@/components/ui/primitives";
 import { SITE_CONFIG } from "@/lib/config/site";
+import { TransitionPanel } from "@/components/motion-primitives/transition-panel";
+import { AnimatedNumber } from "@/components/motion-primitives/animated-number";
 
 export function BusSeatSelectorModal({
   schedule,
@@ -41,6 +43,11 @@ export function BusSeatSelectorModal({
   const seats = useMemo(() => buildSeatMapForSchedule(schedule), [schedule]);
 
   const [step, setStep] = useState<0 | 1 | 2>(0);
+  const [direction, setDirection] = useState<1 | -1>(1);
+  const goTo = (next: 0 | 1 | 2) => {
+    setDirection(next > step ? 1 : -1);
+    setStep(next);
+  };
   const [selectedSeatIds, setSelectedSeatIds] = useState<string[]>(() => {
     const available = seats.filter((s) => !s.isBooked);
     return available.slice(0, Math.min(defaultTravelers, 2)).map((s) => s.id);
@@ -92,7 +99,7 @@ export function BusSeatSelectorModal({
       return;
     }
     setFormError(null);
-    setStep(1);
+    goTo(1);
   };
 
   const handleConfirm = () => {
@@ -125,7 +132,7 @@ export function BusSeatSelectorModal({
 
     addBusBooking(record);
     setConfirmedRecord(record);
-    setStep(2);
+    goTo(2);
   };
 
   const stickyFooter =
@@ -138,7 +145,7 @@ export function BusSeatSelectorModal({
               : "No seat selected"}
           </span>
           <span className="font-mono text-base font-semibold text-ink">
-            {formatNpr(totalPrice)}
+            <AnimatedNumber value={totalPrice} format={formatNpr} />
           </span>
         </div>
         <Button type="button" onClick={handleNextToDetails}>
@@ -153,7 +160,7 @@ export function BusSeatSelectorModal({
           variant="outline"
           onClick={() => {
             setFormError(null);
-            setStep(0);
+            goTo(0);
           }}
         >
           <ArrowLeft size={15} />
@@ -180,8 +187,9 @@ export function BusSeatSelectorModal({
           currentStep={step}
         />
 
-        {step === 0 && (
-          <div className="space-y-4">
+        <TransitionPanel activeIndex={step} direction={direction}>
+          {[
+          <div key="seats" className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-secondary">
               <div className="flex items-center gap-3">
                 <span className="inline-flex items-center gap-1.5">
@@ -248,7 +256,7 @@ export function BusSeatSelectorModal({
                                     ? "Selected"
                                     : "Available"
                               }`}
-                              className={`w-full min-h-[44px] rounded-lg border text-xs font-mono font-medium flex flex-col items-center justify-center transition-colors ${
+                              className={`w-full min-h-[44px] rounded-lg border text-xs font-mono font-medium flex flex-col items-center justify-center transition-[color,background-color,border-color,transform] duration-150 active:scale-95 ${
                                 seat.isBooked
                                   ? "border-line bg-elevated text-ink-muted/50 cursor-not-allowed line-through"
                                   : selected
@@ -284,7 +292,7 @@ export function BusSeatSelectorModal({
                                     ? "Selected"
                                     : "Available"
                               }`}
-                              className={`w-full min-h-[44px] rounded-lg border text-xs font-mono font-medium flex flex-col items-center justify-center transition-colors ${
+                              className={`w-full min-h-[44px] rounded-lg border text-xs font-mono font-medium flex flex-col items-center justify-center transition-[color,background-color,border-color,transform] duration-150 active:scale-95 ${
                                 seat.isBooked
                                   ? "border-line bg-elevated text-ink-muted/50 cursor-not-allowed line-through"
                                   : selected
@@ -315,11 +323,9 @@ export function BusSeatSelectorModal({
                 {formError}
               </p>
             )}
-          </div>
-        )}
+          </div>,
 
-        {step === 1 && (
-          <div className="space-y-4">
+          <div key="details" className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <FormField id="bus-boarding" label="Boarding point">
                 <select
@@ -421,11 +427,10 @@ export function BusSeatSelectorModal({
                 {formError}
               </p>
             )}
-          </div>
-        )}
+          </div>,
 
-        {step === 2 && confirmedRecord && (
-          <div className="space-y-4">
+          confirmedRecord ? (
+          <div key="done" className="space-y-4">
             <div className="p-4 rounded-xl border border-line bg-canvas space-y-2">
               <div className="flex items-center gap-2 text-ink">
                 <CheckCircle size={20} weight="fill" className="text-brand" />
@@ -473,7 +478,11 @@ export function BusSeatSelectorModal({
               </Link>
             </div>
           </div>
-        )}
+          ) : (
+            <div key="done" />
+          ),
+          ]}
+        </TransitionPanel>
       </div>
     </BottomSheetModal>
   );

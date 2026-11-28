@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useSyncExternalStore } from "react";
+import { AnimatePresence, motion, useDragControls } from "motion/react";
 import { WarningCircle, X } from "@phosphor-icons/react";
 import { SITE_CONFIG } from "@/lib/config/site";
 
@@ -139,11 +140,13 @@ export function StepProgress({
         const active = idx === currentStep;
         return (
           <li key={label} className="flex flex-col gap-1">
-            <div
-              className={`h-1 rounded-xs transition-colors ${
-                done || active ? "bg-brand" : "bg-elevated"
-              }`}
-            />
+            <div className="h-1 rounded-xs bg-elevated overflow-hidden">
+              <div
+                className={`h-full bg-brand origin-left transition-transform duration-300 ease-out ${
+                  done || active ? "scale-x-100" : "scale-x-0"
+                }`}
+              />
+            </div>
             <span
               className={`text-xs font-medium truncate ${
                 active
@@ -229,56 +232,119 @@ export function BottomSheetModal({
     };
   }, [open, onClose]);
 
-  if (!open) return null;
+  const isDesktop = useIsDesktop();
+  const dragControls = useDragControls();
+
+  // Mobile: a sheet that rises from the bottom edge and can be dragged down.
+  // Desktop: a centred dialog with a short fade and lift.
+  const panelMotion = isDesktop
+    ? {
+        initial: { opacity: 0, y: 12, scale: 0.985 },
+        animate: { opacity: 1, y: 0, scale: 1 },
+        exit: { opacity: 0, y: 8, scale: 0.985 },
+        transition: { duration: 0.2, ease: [0.32, 0.72, 0, 1] as const },
+      }
+    : {
+        initial: { y: "100%" },
+        animate: { y: 0 },
+        exit: { y: "100%" },
+        transition: { type: "spring" as const, bounce: 0, duration: 0.38 },
+      };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
-    >
-      <div
-        aria-hidden="true"
-        onClick={onClose}
-        className="fixed inset-0 bg-black/50"
-      />
-      <div
-        className={`relative z-10 w-full ${maxWidthClass} max-h-[92dvh] flex flex-col rounded-t-xl sm:rounded-xl border border-line bg-surface shadow-overlay overflow-hidden`}
-      >
-        <div className="sm:hidden pt-2 pb-1 flex justify-center bg-surface">
-          <span className="w-9 h-1 rounded-full bg-line-strong" />
-        </div>
-
-        <div className="px-4 sm:px-6 py-3.5 border-b border-line bg-surface flex items-center justify-between gap-3 shrink-0">
-          <div className="min-w-0">
-            <h2 className="text-base font-semibold text-ink truncate">
-              {title}
-            </h2>
-            {subtitle && (
-              <p className="text-xs text-ink-secondary truncate mt-0.5">
-                {subtitle}
-              </p>
-            )}
-          </div>
-          <button
-            type="button"
+    <AnimatePresence>
+      {open && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={title}
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+        >
+          <motion.div
+            aria-hidden="true"
             onClick={onClose}
-            aria-label="Close"
-            className="w-11 h-11 rounded-lg border border-line bg-surface hover:bg-elevated flex items-center justify-center text-ink shrink-0 cursor-pointer"
+            className="fixed inset-0 bg-black/50"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+          />
+          <motion.div
+            {...panelMotion}
+            drag={isDesktop ? false : "y"}
+            dragControls={dragControls}
+            dragListener={false}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0, bottom: 0.6 }}
+            onDragEnd={(_, info) => {
+              if (info.offset.y > 120 || info.velocity.y > 600) onClose();
+            }}
+            className={`relative z-10 w-full ${maxWidthClass} max-h-[92dvh] flex flex-col rounded-t-xl sm:rounded-xl border border-line bg-surface shadow-overlay overflow-hidden`}
           >
-            <X size={18} />
-          </button>
+            <div
+              onPointerDown={(e) => dragControls.start(e)}
+              className="sm:hidden pt-2 pb-1 flex justify-center bg-surface touch-none cursor-grab"
+            >
+              <span className="w-9 h-1 rounded-full bg-line-strong" />
+            </div>
+
+            <div
+              onPointerDown={(e) => {
+                if ((e.target as HTMLElement).closest("button")) return;
+                dragControls.start(e);
+              }}
+              className="px-4 sm:px-6 py-3.5 border-b border-line bg-surface flex items-center justify-between gap-3 shrink-0 touch-none sm:touch-auto"
+            >
+              <div className="min-w-0">
+                <h2 className="text-base font-semibold text-ink truncate">
+                  {title}
+                </h2>
+                {subtitle && (
+                  <p className="text-xs text-ink-secondary truncate mt-0.5">
+                    {subtitle}
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close"
+                className="w-11 h-11 rounded-lg border border-line bg-surface hover:bg-elevated flex items-center justify-center text-ink shrink-0 cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
+              {children}
+            </div>
+
+            {footer && (
+              <div className="px-4 sm:px-6 py-3.5 border-t border-line bg-surface pb-[max(0.875rem,env(safe-area-inset-bottom))] shrink-0">
+                {footer}
+              </div>
+            )}
+          </motion.div>
         </div>
+      )}
+    </AnimatePresence>
+  );
+}
 
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6">{children}</div>
+/* ---------------- VIEWPORT HELPER ---------------- */
 
-        {footer && (
-          <div className="px-4 sm:px-6 py-3.5 border-t border-line bg-surface pb-[max(0.875rem,env(safe-area-inset-bottom))] shrink-0">
-            {footer}
-          </div>
-        )}
-      </div>
-    </div>
+const DESKTOP_QUERY = "(min-width: 640px)";
+
+function subscribeDesktop(cb: () => void) {
+  const mql = window.matchMedia(DESKTOP_QUERY);
+  mql.addEventListener("change", cb);
+  return () => mql.removeEventListener("change", cb);
+}
+
+export function useIsDesktop() {
+  return useSyncExternalStore(
+    subscribeDesktop,
+    () => window.matchMedia(DESKTOP_QUERY).matches,
+    () => true
   );
 }

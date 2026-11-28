@@ -17,6 +17,7 @@ import type { BusSchedule, CityId, FlightOffer } from "@/lib/types";
 import { useTrip } from "@/components/providers/TripProvider";
 import { BusSeatSelectorModal } from "./BusSeatSelectorModal";
 import { FlightBookingModal } from "./FlightBookingModal";
+import { AnimatedBackground } from "@/components/motion-primitives/animated-background";
 import {
   BottomSheetModal,
   Button,
@@ -266,54 +267,60 @@ export function TravelBookingClient() {
           aria-label="Transport mode"
           className="inline-flex items-center gap-1 p-1 rounded-lg bg-elevated"
         >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === "bus"}
-            onClick={() => setMode("bus")}
-            className={`min-h-[38px] px-3.5 rounded-md text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 cursor-pointer ${
-              mode === "bus"
-                ? "bg-surface text-ink font-semibold border border-line"
-                : "text-ink-secondary hover:text-ink"
-            }`}
+          <AnimatedBackground
+            value={mode}
+            onValueChange={(id) => setMode(id as "bus" | "flight")}
+            className="rounded-md bg-surface border border-line"
           >
-            <Bus
-              size={16}
-              weight={mode === "bus" ? "duotone" : "regular"}
-              className={mode === "bus" ? "text-brand" : ""}
-            />
-            <span>Buses ({rawBuses.length})</span>
-            {minBusPrice && (
-              <span className="hidden sm:inline text-ink-secondary font-normal">
-                {" "}
-                · from {formatNpr(minBusPrice)}
-              </span>
-            )}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === "flight"}
-            onClick={() => setMode("flight")}
-            className={`min-h-[38px] px-3.5 rounded-md text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 cursor-pointer ${
-              mode === "flight"
-                ? "bg-surface text-ink font-semibold border border-line"
-                : "text-ink-secondary hover:text-ink"
-            }`}
-          >
-            <AirplaneTilt
-              size={16}
-              weight={mode === "flight" ? "duotone" : "regular"}
-              className={mode === "flight" ? "text-brand" : ""}
-            />
-            <span>Flights ({rawFlights.length})</span>
-            {minFlightPrice && (
-              <span className="hidden sm:inline text-ink-secondary font-normal">
-                {" "}
-                · from {formatNpr(minFlightPrice)}
-              </span>
-            )}
-          </button>
+            <button
+              data-id="bus"
+              type="button"
+              role="tab"
+              aria-selected={mode === "bus"}
+              className={`min-h-[38px] px-3.5 rounded-md text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                mode === "bus"
+                  ? "text-ink font-semibold"
+                  : "text-ink-secondary hover:text-ink"
+              }`}
+            >
+              <Bus
+                size={16}
+                weight={mode === "bus" ? "duotone" : "regular"}
+                className={mode === "bus" ? "text-brand" : ""}
+              />
+              <span>Buses ({rawBuses.length})</span>
+              {minBusPrice && (
+                <span className="hidden sm:inline text-ink-secondary font-normal">
+                  {" "}
+                  · from {formatNpr(minBusPrice)}
+                </span>
+              )}
+            </button>
+            <button
+              data-id="flight"
+              type="button"
+              role="tab"
+              aria-selected={mode === "flight"}
+              className={`min-h-[38px] px-3.5 rounded-md text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                mode === "flight"
+                  ? "text-ink font-semibold"
+                  : "text-ink-secondary hover:text-ink"
+              }`}
+            >
+              <AirplaneTilt
+                size={16}
+                weight={mode === "flight" ? "duotone" : "regular"}
+                className={mode === "flight" ? "text-brand" : ""}
+              />
+              <span>Flights ({rawFlights.length})</span>
+              {minFlightPrice && (
+                <span className="hidden sm:inline text-ink-secondary font-normal">
+                  {" "}
+                  · from {formatNpr(minFlightPrice)}
+                </span>
+              )}
+            </button>
+          </AnimatedBackground>
         </div>
 
         <div className="md:hidden">

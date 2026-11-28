@@ -26,6 +26,8 @@ import {
   FilterChip,
   fieldInputClass,
 } from "@/components/ui/primitives";
+import { AnimatePresence, motion } from "motion/react";
+import { ViewOnMap } from "@/components/ui/ViewOnMap";
 
 export function ExploreClient() {
   const urlParams = useSearchParams();
@@ -231,7 +233,11 @@ export function ExploreClient() {
           }
         />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <motion.div
+          layout
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"
+        >
+          <AnimatePresence mode="popLayout" initial={false}>
           {places.map((place) => {
             const isSaved = activeTrip.savedPlaceIds.includes(place.id);
             const scheduledDay = findScheduledDay(place.id);
@@ -242,8 +248,13 @@ export function ExploreClient() {
             const osmUrl = `https://www.openstreetmap.org/?mlat=${place.coordinates.lat}&mlon=${place.coordinates.lng}#map=16/${place.coordinates.lat}/${place.coordinates.lng}`;
 
             return (
-              <article
+              <motion.article
                 key={place.id}
+                layout
+                initial={{ opacity: 0, scale: 0.98 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.98 }}
+                transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
                 className="rounded-xl border border-line bg-surface overflow-hidden flex flex-col justify-between"
               >
                 <div>
@@ -361,10 +372,11 @@ export function ExploreClient() {
                     />
                   </button>
                 </div>
-              </article>
+              </motion.article>
             );
           })}
-        </div>
+          </AnimatePresence>
+        </motion.div>
       )}
 
       {/* Mobile Filters Sheet */}
@@ -522,19 +534,12 @@ export function ExploreClient() {
                   ({detailPlace.costNote})
                 </span>
               </div>
-              <div className="p-3 flex justify-between items-center">
-                <span className="text-ink-secondary">Location</span>
-                <a
-                  href={`https://www.openstreetmap.org/?mlat=${detailPlace.coordinates.lat}&mlon=${detailPlace.coordinates.lng}#map=16/${detailPlace.coordinates.lat}/${detailPlace.coordinates.lng}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-medium text-brand hover:underline"
-                >
-                  <span>OpenStreetMap</span>
-                  <ArrowSquareOut size={13} />
-                </a>
-              </div>
             </div>
+
+            <ViewOnMap
+              coords={detailPlace.coordinates}
+              label={detailPlace.name}
+            />
           </div>
         )}
       </BottomSheetModal>

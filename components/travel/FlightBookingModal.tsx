@@ -16,6 +16,8 @@ import {
   fieldInputClass,
 } from "@/components/ui/primitives";
 import { SITE_CONFIG } from "@/lib/config/site";
+import { TransitionPanel } from "@/components/motion-primitives/transition-panel";
+import { AnimatedNumber } from "@/components/motion-primitives/animated-number";
 
 export function FlightBookingModal({
   offer,
@@ -32,6 +34,11 @@ export function FlightBookingModal({
 }) {
   const { addFlightBooking } = useTrip();
   const [step, setStep] = useState<0 | 1 | 2>(0);
+  const [direction, setDirection] = useState<1 | -1>(1);
+  const goTo = (next: 0 | 1 | 2) => {
+    setDirection(next > step ? 1 : -1);
+    setStep(next);
+  };
   const [passengers, setPassengers] = useState(
     Math.max(1, Math.min(offer.seatsRemaining, defaultPassengers))
   );
@@ -70,7 +77,7 @@ export function FlightBookingModal({
 
     addFlightBooking(record);
     setConfirmed(record);
-    setStep(2);
+    goTo(2);
   };
 
   const footer =
@@ -81,10 +88,10 @@ export function FlightBookingModal({
             {passengers} {passengers === 1 ? "traveler" : "travelers"}
           </span>
           <span className="font-mono text-base font-semibold text-ink">
-            {formatNpr(totalPrice)}
+            <AnimatedNumber value={totalPrice} format={formatNpr} />
           </span>
         </div>
-        <Button type="button" onClick={() => setStep(1)}>
+        <Button type="button" onClick={() => goTo(1)}>
           <span>Continue</span>
           <ArrowRight size={15} />
         </Button>
@@ -96,7 +103,7 @@ export function FlightBookingModal({
           variant="outline"
           onClick={() => {
             setErrorMsg(null);
-            setStep(0);
+            goTo(0);
           }}
         >
           <ArrowLeft size={15} />
@@ -123,8 +130,9 @@ export function FlightBookingModal({
           currentStep={step}
         />
 
-        {step === 0 && (
-          <div className="space-y-4">
+        <TransitionPanel activeIndex={step} direction={direction}>
+          {[
+          <div key="summary" className="space-y-4">
             <div className="p-4 rounded-xl border border-line bg-canvas space-y-1.5 text-sm">
               <p className="font-semibold text-ink">
                 {offer.departureTime} {offer.originAirport} to{" "}
@@ -178,11 +186,9 @@ export function FlightBookingModal({
                 <span className="font-mono">{formatNpr(totalPrice)}</span>
               </div>
             </div>
-          </div>
-        )}
+          </div>,
 
-        {step === 1 && (
-          <div className="space-y-4">
+          <div key="details" className="space-y-4">
             <FormField id="flt-name" label="Full name">
               <input
                 id="flt-name"
@@ -228,11 +234,10 @@ export function FlightBookingModal({
                 {errorMsg}
               </p>
             )}
-          </div>
-        )}
+          </div>,
 
-        {step === 2 && confirmed && (
-          <div className="space-y-4">
+          confirmed ? (
+          <div key="done" className="space-y-4">
             <div className="p-4 rounded-xl border border-line bg-canvas space-y-2">
               <div className="flex items-center gap-2 text-ink">
                 <CheckCircle size={20} weight="fill" className="text-brand" />
@@ -261,7 +266,11 @@ export function FlightBookingModal({
               </Link>
             </div>
           </div>
-        )}
+          ) : (
+            <div key="done" />
+          ),
+          ]}
+        </TransitionPanel>
       </div>
     </BottomSheetModal>
   );

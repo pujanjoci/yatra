@@ -18,6 +18,7 @@ import {
   Star,
 } from "@phosphor-icons/react";
 import { UnifiedSearchBar } from "@/components/search/UnifiedSearchBar";
+import { HeroBackgroundVideo } from "@/components/home/HeroBackgroundVideo";
 import { useTrip } from "@/components/providers/TripProvider";
 import { CITIES, CITY_LIST } from "@/lib/data/cities";
 import { CITY_MEDIA, ROUTE_MEDIA } from "@/lib/config/media";
@@ -146,19 +147,21 @@ export function HomeClient() {
 
   return (
     <div>
-      {/* 1. Blended Architectural Hero (Travel-X centered header + Yatra live search + Framed Himalayan Showcase) */}
-      <section className="bg-canvas pt-10 sm:pt-14 pb-12 sm:pb-16">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-8 sm:space-y-10">
+      {/* 1. Architectural Hero with Looping 3-Clip Nepal Video Backdrop */}
+      <section className="relative overflow-hidden bg-slate-950 pt-12 sm:pt-16 pb-16 sm:pb-20">
+        <HeroBackgroundVideo />
+
+        <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 space-y-8 sm:space-y-10">
           {/* Centered Two-Tone Editorial Headline */}
           <div className="text-center max-w-2xl mx-auto space-y-3">
-            <p className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.2em] text-ink-muted">
+            <p className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.2em] text-white/75">
               Nepal travel · Air, overland & stays
             </p>
-            <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-ink leading-[1.08]">
+            <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-white leading-[1.08] drop-shadow-sm">
               Travel further,{" "}
-              <span className="text-ink-muted">on one plan.</span>
+              <span className="text-white/75">on one plan.</span>
             </h1>
-            <p className="text-sm sm:text-base text-ink-secondary max-w-lg mx-auto">
+            <p className="text-sm sm:text-base text-white/85 max-w-lg mx-auto">
               Intercity buses, domestic flights, helicopter charters, hotels,
               and 4x4 rentals across Nepal.
             </p>
@@ -172,38 +175,44 @@ export function HomeClient() {
           {/* Minimal Factual Catalog Coverage Strip (Real Data Counts) */}
           <div className="max-w-2xl mx-auto grid grid-cols-2 sm:grid-cols-4 gap-6 pt-1 text-center">
             <div>
-              <p className="font-display text-lg sm:text-xl font-bold text-ink font-mono">
+              <p className="font-display text-lg sm:text-xl font-bold text-white font-mono">
                 {CITY_LIST.length}
               </p>
-              <p className="text-[11px] text-ink-muted mt-0.5">
+              <p className="text-[11px] text-white/70 mt-0.5">
                 Nepal regions
               </p>
             </div>
             <div>
-              <p className="font-display text-lg sm:text-xl font-bold text-ink font-mono">
+              <p className="font-display text-lg sm:text-xl font-bold text-white font-mono">
                 {HOTELS.length}
               </p>
-              <p className="text-[11px] text-ink-muted mt-0.5">
+              <p className="text-[11px] text-white/70 mt-0.5">
                 Hotels & lodges
               </p>
             </div>
             <div>
-              <p className="font-display text-lg sm:text-xl font-bold text-ink font-mono">
+              <p className="font-display text-lg sm:text-xl font-bold text-white font-mono">
                 {HELICOPTER_TOURS.length}
               </p>
-              <p className="text-[11px] text-ink-muted mt-0.5">
+              <p className="text-[11px] text-white/70 mt-0.5">
                 Air charters
               </p>
             </div>
             <div>
-              <p className="font-display text-lg sm:text-xl font-bold text-ink font-mono">
+              <p className="font-display text-lg sm:text-xl font-bold text-white font-mono">
                 {VEHICLE_RENTALS.length}
               </p>
-              <p className="text-[11px] text-ink-muted mt-0.5">
+              <p className="text-[11px] text-white/70 mt-0.5">
                 Rental vehicles
               </p>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* Showcase Photo Card & Active Trip Strip */}
+      <section className="bg-canvas py-10 sm:py-12">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-8">
 
           {/* Signature Travel-X Rounded Framed Himalayan Showcase Photo Card */}
           <div className="max-w-5xl mx-auto">

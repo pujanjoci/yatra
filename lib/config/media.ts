@@ -3,6 +3,43 @@ export interface MediaAsset {
   alt: string;
 }
 
+export interface HeroVideoAsset {
+  id: string;
+  label: string;
+  src: string;
+  poster: string;
+  alt: string;
+}
+
+/**
+ * Looping background videos for the Home hero section.
+ * Drop generated MP4s into /public/videos/ (see prompt.txt in project root).
+ * Until a video file is present, the hero falls back smoothly to its poster image.
+ */
+export const HERO_VIDEOS: HeroVideoAsset[] = [
+  {
+    id: "himalayas",
+    label: "Khumbu · Himalayas",
+    src: "/videos/hero-1-himalayas.mp4",
+    poster: "/images/heli-everest-flyover.jpg",
+    alt: "Aerial golden-hour view over snow-capped Himalayan peaks in Nepal",
+  },
+  {
+    id: "pokhara",
+    label: "Phewa Lake · Pokhara",
+    src: "/videos/hero-1-pokhara.mp4",
+    poster: "/images/hero-pokhara.jpg",
+    alt: "Calm sunrise over Phewa Lake in Pokhara reflecting the Annapurna range",
+  },
+  {
+    id: "kathmandu",
+    label: "Kathmandu Valley",
+    src: "/videos/hero-1-kathmandu.mp4",
+    poster: "/images/hero-kathmandu.jpg",
+    alt: "Warm morning mist drifting over Kathmandu Valley and heritage rooftops",
+  },
+];
+
 /**
  * Central media registry for Yatra.
  * Photos in /public/images are real photographs from Wikimedia Commons

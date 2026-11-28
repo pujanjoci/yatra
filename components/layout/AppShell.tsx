@@ -16,7 +16,9 @@ import {
   PaperPlaneTilt,
   Sun,
 } from "@phosphor-icons/react";
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useTrip } from "@/components/providers/TripProvider";
+import { AnimatedBackground } from "@/components/motion-primitives/animated-background";
 import { SITE_CONFIG } from "@/lib/config/site";
 
 const DESKTOP_NAV = [
@@ -54,6 +56,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="min-h-[100dvh] flex flex-col bg-canvas text-ink">
       <a
         href="#main-content"
@@ -81,22 +84,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             aria-label="Primary"
             className="hidden lg:flex items-center gap-1"
           >
-            {DESKTOP_NAV.map((item) => {
-              const active = isRouteActive(item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`min-h-[38px] px-3.5 py-2 rounded-lg text-sm transition-colors inline-flex items-center whitespace-nowrap ${
-                    active
-                      ? "bg-brand-soft text-ink font-semibold"
-                      : "text-ink-secondary hover:text-ink hover:bg-elevated/60 font-medium"
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
+            <AnimatedBackground
+              value={DESKTOP_NAV.find((i) => isRouteActive(i.href))?.href ?? null}
+              className="rounded-lg bg-brand-soft"
+            >
+              {DESKTOP_NAV.map((item) => {
+                const active = isRouteActive(item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    data-id={item.href}
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    className={`min-h-[38px] px-3.5 py-2 rounded-lg text-sm transition-colors inline-flex items-center whitespace-nowrap ${
+                      active
+                        ? "text-ink font-semibold"
+                        : "text-ink-secondary hover:text-ink hover:bg-elevated/60 font-medium"
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </AnimatedBackground>
           </nav>
 
           <div className="flex items-center gap-2 shrink-0">
@@ -221,16 +231,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </footer>
 
-      {toastMessage && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed bottom-20 md:bottom-6 right-4 left-4 sm:left-auto sm:max-w-sm z-50 rounded-xl border border-line-strong bg-surface px-4 py-3 shadow-overlay flex items-center gap-2.5 text-sm font-medium text-ink"
-        >
-          <CheckCircle size={18} weight="fill" className="text-brand shrink-0" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
+      <AnimatePresence>
+        {toastMessage && (
+          <motion.div
+            key={toastMessage}
+            role="status"
+            aria-live="polite"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 8 }}
+            transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}
+            className="fixed bottom-20 md:bottom-6 right-4 left-4 sm:left-auto sm:max-w-sm z-50 rounded-xl border border-line-strong bg-surface px-4 py-3 shadow-overlay flex items-center gap-2.5 text-sm font-medium text-ink"
+          >
+            <CheckCircle size={18} weight="fill" className="text-brand shrink-0" />
+            <span>{toastMessage}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Mobile Bottom Navigation */}
       <nav
@@ -245,10 +262,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`min-h-[48px] flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors ${
+                aria-current={active ? "page" : undefined}
+                className={`relative min-h-[48px] flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors active:scale-95 ${
                   active ? "text-brand font-semibold" : "text-ink-muted"
                 }`}
               >
+                {active && (
+                  <motion.span
+                    layoutId="mobile-nav-indicator"
+                    aria-hidden="true"
+                    className="absolute top-0 inset-x-3 h-0.5 rounded-full bg-brand"
+                    transition={{ type: "spring", bounce: 0.15, duration: 0.35 }}
+                  />
+                )}
                 <Icon size={20} weight={active ? "fill" : "regular"} />
                 <span className="truncate max-w-full px-0.5">
                   {item.label}
@@ -259,5 +285,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </nav>
     </div>
+    </MotionConfig>
   );
 }

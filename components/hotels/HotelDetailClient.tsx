@@ -17,6 +17,9 @@ import {
   FormField,
   fieldInputClass,
 } from "@/components/ui/primitives";
+import { motion } from "motion/react";
+import { LightboxGallery } from "@/components/ui/LightboxGallery";
+import { AnimatedNumber } from "@/components/motion-primitives/animated-number";
 
 export function HotelDetailClient({ hotel }: { hotel: HotelProperty }) {
   const { searchQuery, updateSearchQuery, addHotelBooking } = useTrip();
@@ -27,7 +30,6 @@ export function HotelDetailClient({ hotel }: { hotel: HotelProperty }) {
       : [hotel.heroImage, ...hotel.rooms.map((r) => r.image)];
   }, [hotel]);
 
-  const [activePhoto, setActivePhoto] = useState<string>(galleryImages[0]);
   const [selectedRoomId, setSelectedRoomId] = useState<string>(
     hotel.rooms[0].id
   );
@@ -257,17 +259,27 @@ export function HotelDetailClient({ hotel }: { hotel: HotelProperty }) {
               {formatNpr(selectedRoom.pricePerNightNpr)} x {nights}{" "}
               {nights === 1 ? "night" : "nights"}
             </span>
-            <span className="font-mono text-ink">{formatNpr(subtotal)}</span>
+            <AnimatedNumber
+              value={subtotal}
+              format={formatNpr}
+              className="font-mono text-ink"
+            />
           </div>
           <div className="p-3 flex justify-between">
-            <span className="text-ink-secondary">Taxes & fees (10%)</span>
-            <span className="font-mono text-ink">
-              {formatNpr(serviceCharge)}
-            </span>
+            <span className="text-ink-secondary">Taxes &amp; fees (10%)</span>
+            <AnimatedNumber
+              value={serviceCharge}
+              format={formatNpr}
+              className="font-mono text-ink"
+            />
           </div>
           <div className="p-3 flex justify-between font-semibold text-ink">
             <span>Total (demo)</span>
-            <span className="font-mono">{formatNpr(totalPrice)}</span>
+            <AnimatedNumber
+              value={totalPrice}
+              format={formatNpr}
+              className="font-mono"
+            />
           </div>
         </div>
 
@@ -323,44 +335,14 @@ export function HotelDetailClient({ hotel }: { hotel: HotelProperty }) {
         </p>
       </div>
 
-      {/* Gallery */}
-      <div className="space-y-2.5">
-        <div className="relative h-60 sm:h-96 w-full rounded-xl overflow-hidden border border-line bg-elevated">
-          <Image
-            src={activePhoto}
-            alt={heroAlt}
-            fill
-            priority
-            sizes="(max-width: 1024px) 100vw, 80vw"
-            className="object-cover"
-          />
-        </div>
-        {galleryImages.length > 1 && (
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-            {galleryImages.map((imgUrl, idx) => (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => setActivePhoto(imgUrl)}
-                aria-label={`Photo ${idx + 1}`}
-                className={`relative w-20 h-14 rounded-lg overflow-hidden shrink-0 border-2 cursor-pointer ${
-                  activePhoto === imgUrl
-                    ? "border-brand"
-                    : "border-transparent opacity-70 hover:opacity-100"
-                }`}
-              >
-                <Image
-                  src={imgUrl}
-                  alt={`${hotel.name} photo ${idx + 1}`}
-                  fill
-                  sizes="80px"
-                  className="object-cover"
-                />
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+      {/* Gallery — tap a photo to open the lightbox */}
+      <LightboxGallery
+        priority
+        images={galleryImages.map((src, idx) => ({
+          src,
+          alt: idx === 0 ? heroAlt : `${hotel.name}, photo ${idx + 1}`,
+        }))}
+      />
 
       {/* Main Content + Desktop Sticky Summary */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -382,17 +364,23 @@ export function HotelDetailClient({ hotel }: { hotel: HotelProperty }) {
 
           <section className="space-y-3">
             <h2 className="text-base font-semibold text-ink">Rooms</h2>
-            <div className="rounded-xl border border-line bg-surface divide-y divide-line">
+            <div className="rounded-xl border border-line bg-surface divide-y divide-line overflow-hidden">
               {hotel.rooms.map((room) => {
                 const isSelected = room.id === selectedRoom.id;
                 return (
                   <div
                     key={room.id}
-                    className={`p-4 grid grid-cols-1 sm:grid-cols-12 gap-4 items-center ${
-                      isSelected ? "bg-brand-soft/35" : ""
-                    }`}
+                    className="relative p-4 grid grid-cols-1 sm:grid-cols-12 gap-4 items-center"
                   >
-                    <div className="sm:col-span-3 relative h-32 sm:h-24 rounded-lg overflow-hidden bg-elevated">
+                    {isSelected && (
+                      <motion.div
+                        layoutId="hotel-room-selected"
+                        aria-hidden="true"
+                        className="absolute inset-0 bg-brand-soft/50 border-l-2 border-brand"
+                        transition={{ type: "spring", bounce: 0.12, duration: 0.4 }}
+                      />
+                    )}
+                    <div className="relative sm:col-span-3 h-32 sm:h-24 rounded-lg overflow-hidden bg-elevated">
                       <Image
                         src={room.image}
                         alt={room.name}
@@ -402,7 +390,7 @@ export function HotelDetailClient({ hotel }: { hotel: HotelProperty }) {
                       />
                     </div>
 
-                    <div className="sm:col-span-6 space-y-1">
+                    <div className="relative sm:col-span-6 space-y-1">
                       <h3 className="text-sm font-semibold text-ink">
                         {room.name}
                       </h3>
@@ -423,7 +411,7 @@ export function HotelDetailClient({ hotel }: { hotel: HotelProperty }) {
                       </p>
                     </div>
 
-                    <div className="sm:col-span-3 flex sm:flex-col items-center sm:items-end justify-between gap-2">
+                    <div className="relative sm:col-span-3 flex sm:flex-col items-center sm:items-end justify-between gap-2">
                       <div className="sm:text-right">
                         <span className="font-mono text-base font-semibold text-ink block">
                           {formatNpr(room.pricePerNightNpr)}
@@ -458,7 +446,7 @@ export function HotelDetailClient({ hotel }: { hotel: HotelProperty }) {
             {selectedRoom.name} · {nights}n
           </span>
           <span className="font-mono text-base font-semibold text-ink">
-            {formatNpr(totalPrice)}
+            <AnimatedNumber value={totalPrice} format={formatNpr} />
           </span>
         </div>
         <Button type="button" onClick={() => setMobileReserveOpen(true)}>
