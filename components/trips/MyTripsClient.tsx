@@ -12,9 +12,13 @@ import {
   Bus,
   CalendarBlank,
   CarProfile,
+  CaretDown,
   MapTrifold,
   Plus,
 } from "@phosphor-icons/react";
+import { AnimatedBackground } from "@/components/motion-primitives/animated-background";
+import { AnimatedNumber } from "@/components/motion-primitives/animated-number";
+import { DisclosureContent } from "@/components/motion-primitives/disclosure";
 import { CITIES } from "@/lib/data/cities";
 import { CITY_MEDIA } from "@/lib/config/media";
 import { DESTINATION_PLACES } from "@/lib/data/destinations";
@@ -28,7 +32,6 @@ import {
   Button,
   DemoNote,
   EmptyState,
-  FilterChip,
 } from "@/components/ui/primitives";
 
 export function MyTripsClient() {
@@ -42,6 +45,13 @@ export function MyTripsClient() {
   } = useTrip();
 
   const [tab, setTab] = useState<"upcoming" | "completed">("upcoming");
+  const [expandedDays, setExpandedDays] = useState<Record<number, boolean>>({
+    1: true,
+  });
+
+  const toggleDay = (dayNumber: number) => {
+    setExpandedDays((prev) => ({ ...prev, [dayNumber]: !prev[dayNumber] }));
+  };
 
   const visibleTrips = useMemo(
     () => trips.filter((t) => t.status === tab),
@@ -127,18 +137,44 @@ export function MyTripsClient() {
         </h1>
 
         <div className="flex flex-wrap items-center gap-2">
-          <FilterChip
-            active={tab === "upcoming"}
-            onClick={() => setTab("upcoming")}
+          <div
+            role="tablist"
+            aria-label="Trip status"
+            className="inline-flex items-center gap-1 p-1 rounded-lg bg-elevated"
           >
-            Upcoming ({trips.filter((t) => t.status === "upcoming").length})
-          </FilterChip>
-          <FilterChip
-            active={tab === "completed"}
-            onClick={() => setTab("completed")}
-          >
-            Past ({trips.filter((t) => t.status === "completed").length})
-          </FilterChip>
+            <AnimatedBackground
+              value={tab}
+              onValueChange={(id) => setTab(id as "upcoming" | "completed")}
+              className="rounded-md bg-surface border border-line"
+            >
+              <button
+                data-id="upcoming"
+                type="button"
+                role="tab"
+                aria-selected={tab === "upcoming"}
+                className={`min-h-[36px] px-3 rounded-md text-xs font-medium cursor-pointer transition-colors ${
+                  tab === "upcoming"
+                    ? "text-ink font-semibold"
+                    : "text-ink-secondary hover:text-ink"
+                }`}
+              >
+                Upcoming ({trips.filter((t) => t.status === "upcoming").length})
+              </button>
+              <button
+                data-id="completed"
+                type="button"
+                role="tab"
+                aria-selected={tab === "completed"}
+                className={`min-h-[36px] px-3 rounded-md text-xs font-medium cursor-pointer transition-colors ${
+                  tab === "completed"
+                    ? "text-ink font-semibold"
+                    : "text-ink-secondary hover:text-ink"
+                }`}
+              >
+                Past ({trips.filter((t) => t.status === "completed").length})
+              </button>
+            </AnimatedBackground>
+          </div>
 
           <Button
             type="button"
@@ -237,27 +273,35 @@ export function MyTripsClient() {
             <div className="pt-4 border-t border-line grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
               <div>
                 <span className="text-ink-muted block">Transport</span>
-                <span className="font-mono text-sm font-semibold text-ink">
-                  {formatNpr(costSummary.transport)}
-                </span>
+                <AnimatedNumber
+                  value={costSummary.transport}
+                  format={formatNpr}
+                  className="font-mono text-sm font-semibold text-ink"
+                />
               </div>
               <div>
                 <span className="text-ink-muted block">Hotels</span>
-                <span className="font-mono text-sm font-semibold text-ink">
-                  {formatNpr(costSummary.hotel)}
-                </span>
+                <AnimatedNumber
+                  value={costSummary.hotel}
+                  format={formatNpr}
+                  className="font-mono text-sm font-semibold text-ink"
+                />
               </div>
               <div>
                 <span className="text-ink-muted block">Activities</span>
-                <span className="font-mono text-sm font-semibold text-ink">
-                  {formatNpr(costSummary.activities)}
-                </span>
+                <AnimatedNumber
+                  value={costSummary.activities}
+                  format={formatNpr}
+                  className="font-mono text-sm font-semibold text-ink"
+                />
               </div>
               <div>
                 <span className="text-ink-muted block">Total (est.)</span>
-                <span className="font-mono text-sm font-semibold text-brand">
-                  {formatNpr(costSummary.total)}
-                </span>
+                <AnimatedNumber
+                  value={costSummary.total}
+                  format={formatNpr}
+                  className="font-mono text-sm font-semibold text-brand"
+                />
               </div>
             </div>
           </section>
@@ -584,43 +628,85 @@ export function MyTripsClient() {
                 </div>
 
                 <div className="rounded-xl border border-line bg-surface divide-y divide-line">
-                  {selectedTrip.itineraryDays.map((day) => (
-                    <div key={day.dayNumber} className="p-4 space-y-2 text-xs">
-                      <div className="flex items-center justify-between">
-                        <span className="font-semibold text-ink">
-                          Day {day.dayNumber}
-                        </span>
-                        {day.date && (
-                          <span className="font-mono text-ink-muted">
-                            {day.date}
-                          </span>
-                        )}
-                      </div>
+                  {selectedTrip.itineraryDays.map((day) => {
+                    const isOpen = expandedDays[day.dayNumber] ?? day.dayNumber === 1;
+                    const dayMins = day.items.reduce(
+                      (acc, it) => acc + it.durationMinutes,
+                      0
+                    );
+                    return (
+                      <div key={day.dayNumber} className="text-xs">
+                        <button
+                          type="button"
+                          onClick={() => toggleDay(day.dayNumber)}
+                          aria-expanded={isOpen}
+                          className="w-full p-4 flex items-center justify-between gap-2 text-left hover:bg-elevated/40 transition-colors cursor-pointer"
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="font-semibold text-ink">
+                              Day {day.dayNumber}
+                            </span>
+                            <span className="text-ink-muted">
+                              · {day.items.length}{" "}
+                              {day.items.length === 1 ? "stop" : "stops"}
+                              {dayMins > 0 ? ` · ${formatDuration(dayMins)}` : ""}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            {day.date && (
+                              <span className="font-mono text-ink-muted">
+                                {day.date}
+                              </span>
+                            )}
+                            <CaretDown
+                              size={14}
+                              className={`text-ink-muted transition-transform duration-200 ${
+                                isOpen ? "rotate-180" : ""
+                              }`}
+                            />
+                          </div>
+                        </button>
 
-                      {day.items.length === 0 ? (
-                        <p className="text-ink-muted">No stops scheduled.</p>
-                      ) : (
-                        <ul className="space-y-1.5">
-                          {day.items.map((it) => (
-                            <li
-                              key={it.id}
-                              className="flex items-center justify-between gap-2 text-ink-secondary"
-                            >
-                              <span className="truncate">
-                                <span className="font-mono text-ink mr-2">
-                                  {it.startTime}
-                                </span>
-                                {it.title}
-                              </span>
-                              <span className="font-mono text-ink-muted shrink-0">
-                                {formatDuration(it.durationMinutes)}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-                  ))}
+                        <DisclosureContent open={isOpen}>
+                          <div className="px-4 pb-4">
+                            {day.items.length === 0 ? (
+                              <p className="text-ink-muted">No stops scheduled.</p>
+                            ) : (
+                              <ol className="relative ml-2 border-l border-line pl-4 space-y-2.5">
+                                {day.items.map((it) => (
+                                  <li
+                                    key={it.id}
+                                    className="relative flex items-start justify-between gap-2 text-ink-secondary"
+                                  >
+                                    <span
+                                      aria-hidden="true"
+                                      className="absolute -left-[21px] top-1.5 w-2 h-2 rounded-full bg-brand ring-2 ring-surface"
+                                    />
+                                    <div className="min-w-0">
+                                      <p className="text-ink font-medium truncate">
+                                        <span className="font-mono text-ink-muted mr-2">
+                                          {it.startTime}
+                                        </span>
+                                        {it.title}
+                                      </p>
+                                      {it.neighborhood && (
+                                        <p className="text-[11px] text-ink-muted truncate">
+                                          {it.neighborhood}
+                                        </p>
+                                      )}
+                                    </div>
+                                    <span className="font-mono text-ink-muted shrink-0">
+                                      {formatDuration(it.durationMinutes)}
+                                    </span>
+                                  </li>
+                                ))}
+                              </ol>
+                            )}
+                          </div>
+                        </DisclosureContent>
+                      </div>
+                    );
+                  })}
                 </div>
               </section>
 

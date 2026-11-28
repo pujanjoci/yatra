@@ -5,6 +5,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Faders, MagnifyingGlass, Star } from "@phosphor-icons/react";
+import { AnimatePresence, motion } from "motion/react";
+import { AnimatedNumber } from "@/components/motion-primitives/animated-number";
 import { CITIES, CITY_LIST } from "@/lib/data/cities";
 import { HOTELS } from "@/lib/data/hotels";
 import { HOTEL_MEDIA } from "@/lib/config/media";
@@ -219,9 +221,11 @@ export function HotelsClient() {
           <div className="flex items-center gap-3">
             <label htmlFor="htl-budget" className="text-ink-secondary">
               Max per night:{" "}
-              <span className="font-mono font-medium text-ink">
-                {formatNpr(maxPrice)}
-              </span>
+              <AnimatedNumber
+                value={maxPrice}
+                format={formatNpr}
+                className="font-mono font-medium text-ink"
+              />
             </label>
             <input
               id="htl-budget"
@@ -258,26 +262,32 @@ export function HotelsClient() {
           }
         />
       ) : (
-        <div className="space-y-4">
+        <motion.div layout className="space-y-4">
+          <AnimatePresence mode="popLayout" initial={false}>
           {filteredHotels.map((hotel) => {
             const heroAlt =
               HOTEL_MEDIA[hotel.id]?.hero.alt ??
               `${hotel.name} in ${CITIES[hotel.city].name}`;
             return (
-              <article
+              <motion.article
                 key={hotel.id}
-                className="rounded-xl border border-line bg-surface overflow-hidden grid grid-cols-1 sm:grid-cols-12 hover:border-brand transition-colors"
+                layout
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.98 }}
+                transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
+                className="group rounded-xl border border-line bg-surface overflow-hidden grid grid-cols-1 sm:grid-cols-12 hover:border-brand transition-colors"
               >
                 <Link
                   href={`/hotels/${hotel.slug}`}
-                  className="sm:col-span-4 relative h-48 sm:h-full min-h-[180px] bg-elevated block"
+                  className="sm:col-span-4 relative h-48 sm:h-full min-h-[180px] bg-elevated overflow-hidden block"
                 >
                   <Image
                     src={hotel.heroImage}
                     alt={heroAlt}
                     fill
                     sizes="(max-width: 640px) 100vw, 33vw"
-                    className="object-cover"
+                    className="object-cover group-hover:scale-[1.03] transition-transform duration-500 ease-out"
                   />
                 </Link>
 
@@ -334,10 +344,11 @@ export function HotelsClient() {
                     </Link>
                   </div>
                 </div>
-              </article>
+              </motion.article>
             );
           })}
-        </div>
+          </AnimatePresence>
+        </motion.div>
       )}
 
       {/* Mobile Filters Sheet */}

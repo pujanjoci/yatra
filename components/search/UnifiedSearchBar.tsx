@@ -11,7 +11,11 @@ import {
   Bed,
   Bus,
   CarProfile,
+  Minus,
+  Plus,
 } from "@phosphor-icons/react";
+import { AnimatePresence, motion } from "motion/react";
+import { AnimatedBackground } from "@/components/motion-primitives/animated-background";
 import { CITY_LIST } from "@/lib/data/cities";
 import type { CityId, RentalDriveMode } from "@/lib/types";
 import { useTrip } from "@/components/providers/TripProvider";
@@ -55,14 +59,21 @@ export function UnifiedSearchBar({
   );
   const [rentalDriveMode, setRentalDriveMode] =
     useState<RentalDriveMode>("chauffeured");
+  const [swapCount, setSwapCount] = useState(0);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleSwapCities = () => {
     setErrorMsg(null);
+    setSwapCount((c) => c + 1);
     updateSearchQuery({
       origin: searchQuery.destination,
       destination: searchQuery.origin,
     });
+  };
+
+  const adjustTravelers = (delta: number) => {
+    const next = Math.max(1, Math.min(6, searchQuery.travelers + delta));
+    updateSearchQuery({ travelers: next });
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -148,40 +159,52 @@ export function UnifiedSearchBar({
           aria-label="Booking type"
           className="inline-flex items-center gap-1 p-1 rounded-full border border-line bg-elevated/80 overflow-x-auto no-scrollbar max-w-full"
         >
-          {tabs.map((tab) => {
-            const selected = mode === tab.id;
-            const Icon = tab.icon;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                onClick={() => {
-                  setMode(tab.id);
-                  setErrorMsg(null);
-                }}
-                className={`min-h-[36px] px-3.5 rounded-full text-[11px] font-semibold uppercase tracking-wider inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
-                  selected
-                    ? "bg-surface text-ink border border-line-strong shadow-2xs"
-                    : "text-ink-muted hover:text-ink"
-                }`}
-              >
-                <Icon
-                  size={14}
-                  weight={selected ? "fill" : "regular"}
-                  className={selected ? "text-brand" : ""}
-                />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
+          <AnimatedBackground
+            value={mode}
+            onValueChange={(id) => {
+              setMode(id as SearchMode);
+              setErrorMsg(null);
+            }}
+            className="rounded-full bg-surface border border-line-strong shadow-2xs"
+          >
+            {tabs.map((tab) => {
+              const selected = mode === tab.id;
+              const Icon = tab.icon;
+              return (
+                <button
+                  key={tab.id}
+                  data-id={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  className={`min-h-[36px] px-3.5 rounded-full text-[11px] font-semibold uppercase tracking-wider inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
+                    selected ? "text-ink" : "text-ink-muted hover:text-ink"
+                  }`}
+                >
+                  <Icon
+                    size={14}
+                    weight={selected ? "fill" : "regular"}
+                    className={selected ? "text-brand" : ""}
+                  />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </AnimatedBackground>
         </div>
       </div>
 
       {/* Segmented Inline Input Container */}
       <form onSubmit={handleSubmit} className="space-y-3.5">
-        <div className="rounded-xl border border-line-strong bg-surface p-2">
+        <div className="rounded-xl border border-line-strong bg-surface p-2 overflow-hidden">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={mode === "bus" || mode === "flight" ? "transport" : mode}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.16, ease: [0.32, 0.72, 0, 1] }}
+            >
           {(mode === "bus" || mode === "flight") && (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1fr_auto_1fr_155px_135px_auto] gap-2 lg:gap-0 items-center">
               <div className="px-3 py-1.5 flex flex-col">
@@ -213,9 +236,15 @@ export function UnifiedSearchBar({
                   type="button"
                   onClick={handleSwapCities}
                   aria-label="Swap origin and destination"
-                  className="w-8 h-8 rounded-full border border-line bg-elevated/70 hover:bg-elevated flex items-center justify-center text-ink-secondary hover:text-ink cursor-pointer"
+                  className="w-8 h-8 rounded-full border border-line bg-elevated/70 hover:bg-elevated hover:border-line-strong flex items-center justify-center text-ink-secondary hover:text-ink transition-colors cursor-pointer"
                 >
-                  <ArrowsLeftRight size={13} />
+                  <motion.span
+                    animate={{ rotate: swapCount * 180 }}
+                    transition={{ type: "spring", stiffness: 360, damping: 24 }}
+                    className="inline-flex items-center justify-center"
+                  >
+                    <ArrowsLeftRight size={13} />
+                  </motion.span>
                 </button>
               </div>
 
@@ -274,26 +303,32 @@ export function UnifiedSearchBar({
               </div>
 
               <div className="px-3 py-1.5 flex flex-col sm:border-l border-line">
-                <label
-                  htmlFor="search-travelers"
-                  className="text-[10px] font-mono uppercase tracking-wider text-ink-muted"
-                >
+                <span className="text-[10px] font-mono uppercase tracking-wider text-ink-muted">
                   Travelers
-                </label>
-                <select
-                  id="search-travelers"
-                  value={searchQuery.travelers}
-                  onChange={(e) =>
-                    updateSearchQuery({ travelers: Number(e.target.value) })
-                  }
-                  className="w-full h-7 bg-transparent text-sm font-medium text-ink focus:outline-none cursor-pointer"
-                >
-                  {[1, 2, 3, 4, 5, 6].map((n) => (
-                    <option key={n} value={n}>
-                      {n} {n === 1 ? "guest" : "guests"}
-                    </option>
-                  ))}
-                </select>
+                </span>
+                <div className="h-7 flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => adjustTravelers(-1)}
+                    disabled={searchQuery.travelers <= 1}
+                    aria-label="Decrease travelers"
+                    className="w-6 h-6 rounded-md border border-line bg-elevated/60 hover:border-brand disabled:opacity-35 flex items-center justify-center text-ink transition-colors cursor-pointer"
+                  >
+                    <Minus size={11} weight="bold" />
+                  </button>
+                  <span className="text-sm font-medium text-ink font-mono tabular-nums">
+                    {searchQuery.travelers}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => adjustTravelers(1)}
+                    disabled={searchQuery.travelers >= 6}
+                    aria-label="Increase travelers"
+                    className="w-6 h-6 rounded-md border border-line bg-elevated/60 hover:border-brand disabled:opacity-35 flex items-center justify-center text-ink transition-colors cursor-pointer"
+                  >
+                    <Plus size={11} weight="bold" />
+                  </button>
+                </div>
               </div>
 
               <div className="sm:col-span-2 lg:col-span-1 lg:pl-2">
@@ -448,26 +483,32 @@ export function UnifiedSearchBar({
               </div>
 
               <div className="px-3 py-1.5 flex flex-col sm:border-l border-line">
-                <label
-                  htmlFor="search-guests"
-                  className="text-[10px] font-mono uppercase tracking-wider text-ink-muted"
-                >
+                <span className="text-[10px] font-mono uppercase tracking-wider text-ink-muted">
                   Guests
-                </label>
-                <select
-                  id="search-guests"
-                  value={searchQuery.travelers}
-                  onChange={(e) =>
-                    updateSearchQuery({ travelers: Number(e.target.value) })
-                  }
-                  className="w-full h-7 bg-transparent text-sm font-medium text-ink focus:outline-none cursor-pointer"
-                >
-                  {[1, 2, 3, 4, 5, 6].map((n) => (
-                    <option key={n} value={n}>
-                      {n} {n === 1 ? "guest" : "guests"}
-                    </option>
-                  ))}
-                </select>
+                </span>
+                <div className="h-7 flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => adjustTravelers(-1)}
+                    disabled={searchQuery.travelers <= 1}
+                    aria-label="Decrease guests"
+                    className="w-6 h-6 rounded-md border border-line bg-elevated/60 hover:border-brand disabled:opacity-35 flex items-center justify-center text-ink transition-colors cursor-pointer"
+                  >
+                    <Minus size={11} weight="bold" />
+                  </button>
+                  <span className="text-sm font-medium text-ink font-mono tabular-nums">
+                    {searchQuery.travelers}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => adjustTravelers(1)}
+                    disabled={searchQuery.travelers >= 6}
+                    aria-label="Increase guests"
+                    className="w-6 h-6 rounded-md border border-line bg-elevated/60 hover:border-brand disabled:opacity-35 flex items-center justify-center text-ink transition-colors cursor-pointer"
+                  >
+                    <Plus size={11} weight="bold" />
+                  </button>
+                </div>
               </div>
 
               <div className="sm:col-span-2 lg:col-span-1 lg:pl-2">
@@ -577,6 +618,8 @@ export function UnifiedSearchBar({
               </div>
             </div>
           )}
+            </motion.div>
+          </AnimatePresence>
         </div>
 
         {errorMsg && (

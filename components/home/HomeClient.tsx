@@ -17,6 +17,8 @@ import {
   Mountains,
   Star,
 } from "@phosphor-icons/react";
+import { AnimatePresence, motion } from "motion/react";
+import { AnimatedBackground } from "@/components/motion-primitives/animated-background";
 import { UnifiedSearchBar } from "@/components/search/UnifiedSearchBar";
 import { HeroBackgroundVideo } from "@/components/home/HeroBackgroundVideo";
 import { useTrip } from "@/components/providers/TripProvider";
@@ -217,14 +219,25 @@ export function HomeClient() {
           {/* Signature Travel-X Rounded Framed Himalayan Showcase Photo Card */}
           <div className="max-w-5xl mx-auto">
             <div className="relative aspect-[16/10] sm:aspect-[21/10] w-full rounded-2xl overflow-hidden border border-line bg-slate-950">
-              <Image
-                src={activeScene.src}
-                alt={activeScene.alt}
-                fill
-                priority
-                sizes="(max-width: 1024px) 100vw, 1024px"
-                className="object-cover object-center transition-opacity duration-300"
-              />
+              <AnimatePresence mode="sync" initial={false}>
+                <motion.div
+                  key={activeScene.id}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.45, ease: [0.32, 0.72, 0, 1] }}
+                  className="absolute inset-0"
+                >
+                  <Image
+                    src={activeScene.src}
+                    alt={activeScene.alt}
+                    fill
+                    priority
+                    sizes="(max-width: 1024px) 100vw, 1024px"
+                    className="object-cover object-center"
+                  />
+                </motion.div>
+              </AnimatePresence>
               <div
                 aria-hidden="true"
                 className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/10 to-slate-950/20"
@@ -237,25 +250,34 @@ export function HomeClient() {
               </div>
 
               {/* Top-right compact scene switcher */}
-              <div className="hidden sm:flex absolute top-5 right-5 items-center gap-1.5 bg-slate-950/55 backdrop-blur-sm p-1 rounded-full border border-white/15">
-                {SHOWCASE_SCENES.map((scene, idx) => (
-                  <button
-                    key={scene.id}
-                    type="button"
-                    onClick={() => setSceneIdx(idx)}
-                    className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
-                      idx === sceneIdx
-                        ? "bg-white text-slate-950"
-                        : "text-slate-200 hover:text-white"
-                    }`}
-                  >
-                    {scene.id === "kathmandu"
-                      ? "Kathmandu"
-                      : scene.id === "pokhara"
-                        ? "Pokhara"
-                        : "Khumbu"}
-                  </button>
-                ))}
+              <div className="flex absolute top-3.5 right-3.5 sm:top-5 sm:right-5 items-center gap-1 bg-slate-950/55 backdrop-blur-sm p-1 rounded-full border border-white/15">
+                <AnimatedBackground
+                  value={activeScene.id}
+                  onValueChange={(id) => {
+                    const nextIdx = SHOWCASE_SCENES.findIndex((s) => s.id === id);
+                    if (nextIdx >= 0) setSceneIdx(nextIdx);
+                  }}
+                  className="rounded-full bg-white"
+                >
+                  {SHOWCASE_SCENES.map((scene) => (
+                    <button
+                      key={scene.id}
+                      data-id={scene.id}
+                      type="button"
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
+                        scene.id === activeScene.id
+                          ? "text-slate-950"
+                          : "text-slate-200 hover:text-white"
+                      }`}
+                    >
+                      {scene.id === "kathmandu"
+                        ? "Kathmandu"
+                        : scene.id === "pokhara"
+                          ? "Pokhara"
+                          : "Khumbu"}
+                    </button>
+                  ))}
+                </AnimatedBackground>
               </div>
 
               {/* Bottom caption + mono elevation/route specs */}
@@ -711,7 +733,7 @@ export function HomeClient() {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 pb-2 -mx-4 px-4 no-scrollbar sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-5">
             {CITY_LIST.map((city) => {
               const media = CITY_MEDIA[city.id];
               const cityHotels = HOTELS.filter((h) => h.city === city.id);
@@ -727,15 +749,15 @@ export function HomeClient() {
                 <Link
                   key={city.id}
                   href={`/explore?city=${city.id}`}
-                  className="group rounded-xl border border-line bg-canvas/40 overflow-hidden hover:border-brand transition-colors block"
+                  className="group min-w-[265px] snap-start sm:min-w-0 rounded-xl border border-line bg-canvas/40 overflow-hidden hover:border-brand transition-colors block"
                 >
                   <div className="relative aspect-[16/10] w-full overflow-hidden bg-elevated">
                     <Image
                       src={media.src}
                       alt={media.alt}
                       fill
-                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                      className="object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                      sizes="(max-width: 640px) 265px, (max-width: 1024px) 50vw, 33vw"
+                      className="object-cover group-hover:scale-[1.03] transition-transform duration-500 ease-out"
                     />
                   </div>
                   <div className="p-4 bg-surface space-y-2">

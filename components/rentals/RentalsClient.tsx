@@ -12,6 +12,9 @@ import {
   SuitcaseRolling,
   Users,
 } from "@phosphor-icons/react";
+import { AnimatePresence, motion } from "motion/react";
+import { AnimatedNumber } from "@/components/motion-primitives/animated-number";
+import { TransitionPanel } from "@/components/motion-primitives/transition-panel";
 import { CITIES, CITY_LIST } from "@/lib/data/cities";
 import { VEHICLE_RENTALS } from "@/lib/data/expeditions";
 import { formatNpr } from "@/lib/services/travelService";
@@ -91,6 +94,11 @@ export function RentalsClient() {
   }, [manualVehicle, urlVehicleSlug, dismissedUrlKey, urlKey]);
 
   const [bookingStep, setBookingStep] = useState<0 | 1 | 2>(0);
+  const [stepDirection, setStepDirection] = useState<1 | -1>(1);
+  const goToStep = (next: 0 | 1 | 2) => {
+    setStepDirection(next > bookingStep ? 1 : -1);
+    setBookingStep(next);
+  };
   const [pickupCity, setPickupCity] = useState<CityId>("kathmandu");
   const [selectedDriveMode, setSelectedDriveMode] =
     useState<RentalDriveMode>("chauffeured");
@@ -130,9 +138,9 @@ export function RentalsClient() {
 
   const dailyTotal = activeVehicle
     ? activeVehicle.dailyRateNpr +
-      (effectiveDriveMode === "chauffeured"
-        ? activeVehicle.driverDailyFeeNpr
-        : 0)
+    (effectiveDriveMode === "chauffeured"
+      ? activeVehicle.driverDailyFeeNpr
+      : 0)
     : 0;
   const totalRentalNpr = dailyTotal * rentalDays;
 
@@ -180,7 +188,7 @@ export function RentalsClient() {
     };
     addVehicleBooking(record);
     setConfirmedRef(refCode);
-    setBookingStep(2);
+    goToStep(2);
   };
 
   return (
@@ -325,97 +333,107 @@ export function RentalsClient() {
           }
         />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {filteredVehicles.map((vehicle) => (
-            <article
-              key={vehicle.id}
-              className="rounded-xl border border-line bg-surface overflow-hidden flex flex-col justify-between hover:border-brand transition-colors"
-            >
-              <div>
-                <div className="relative aspect-[16/10] w-full bg-elevated overflow-hidden">
-                  <Image
-                    src={vehicle.image}
-                    alt={vehicle.name}
-                    fill
-                    sizes="(max-width: 768px) 100vw, 33vw"
-                    className="object-cover"
-                  />
-                  <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/65 text-white font-mono text-[11px]">
-                    {vehicle.category}
-                  </span>
-                </div>
-
-                <div className="p-4 space-y-2.5">
-                  <div className="space-y-1">
-                    <h2 className="font-display text-base sm:text-lg font-semibold text-ink">
-                      {vehicle.name}
-                    </h2>
-                    <p className="text-xs text-ink-secondary">
-                      {vehicle.idealFor}
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-ink-muted">
-                    <span className="inline-flex items-center gap-1">
-                      <Users size={13} />
-                      {vehicle.seats} seats
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <SuitcaseRolling size={13} />
-                      {vehicle.luggageBags} bags
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <GasPump size={13} />
-                      {vehicle.fuelType} · {vehicle.transmission}
-                    </span>
-                  </div>
-
-                  <div className="flex flex-wrap gap-1.5 pt-0.5">
-                    {vehicle.supportedModes.map((m) => (
-                      <span
-                        key={m}
-                        className="px-2 py-0.5 rounded bg-elevated text-[11px] font-medium text-ink capitalize"
-                      >
-                        {m}
-                      </span>
-                    ))}
-                    <span className="px-2 py-0.5 rounded bg-canvas border border-line text-[11px] text-ink-secondary">
-                      {vehicle.availableCities
-                        .map((c) => CITIES[c].name)
-                        .join(", ")}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="p-4 border-t border-line bg-canvas/40 flex items-center justify-between gap-3">
+        <motion.div
+          layout
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
+        >
+          <AnimatePresence mode="popLayout" initial={false}>
+            {filteredVehicles.map((vehicle) => (
+              <motion.article
+                key={vehicle.id}
+                layout
+                initial={{ opacity: 0, scale: 0.98 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.98 }}
+                transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
+                className="group rounded-xl border border-line bg-surface overflow-hidden flex flex-col justify-between hover:border-brand transition-colors"
+              >
                 <div>
-                  <span className="font-mono text-base font-semibold text-ink block">
-                    {formatNpr(vehicle.dailyRateNpr)}
-                    <span className="font-sans text-xs font-normal text-ink-muted">
-                      {" "}
-                      / day
+                  <div className="relative aspect-[16/10] w-full bg-elevated overflow-hidden">
+                    <Image
+                      src={vehicle.image}
+                      alt={vehicle.name}
+                      fill
+                      sizes="(max-width: 768px) 100vw, 33vw"
+                      className="object-cover group-hover:scale-[1.03] transition-transform duration-500 ease-out"
+                    />
+                    <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/65 text-white font-mono text-[11px]">
+                      {vehicle.category}
                     </span>
-                  </span>
-                  {vehicle.driverDailyFeeNpr > 0 && (
-                    <span className="text-[11px] text-ink-muted">
-                      +{formatNpr(vehicle.driverDailyFeeNpr)}/day with driver
-                    </span>
-                  )}
+                  </div>
+
+                  <div className="p-4 space-y-2.5">
+                    <div className="space-y-1">
+                      <h2 className="font-display text-base sm:text-lg font-semibold text-ink">
+                        {vehicle.name}
+                      </h2>
+                      <p className="text-xs text-ink-secondary">
+                        {vehicle.idealFor}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-ink-muted">
+                      <span className="inline-flex items-center gap-1">
+                        <Users size={13} />
+                        {vehicle.seats} seats
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <SuitcaseRolling size={13} />
+                        {vehicle.luggageBags} bags
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <GasPump size={13} />
+                        {vehicle.fuelType} · {vehicle.transmission}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5 pt-0.5">
+                      {vehicle.supportedModes.map((m) => (
+                        <span
+                          key={m}
+                          className="px-2 py-0.5 rounded bg-elevated text-[11px] font-medium text-ink capitalize"
+                        >
+                          {m}
+                        </span>
+                      ))}
+                      <span className="px-2 py-0.5 rounded bg-canvas border border-line text-[11px] text-ink-secondary">
+                        {vehicle.availableCities
+                          .map((c) => CITIES[c].name)
+                          .join(", ")}
+                      </span>
+                    </div>
+                  </div>
                 </div>
 
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => openReserveSheet(vehicle)}
-                >
-                  <CarProfile size={15} />
-                  <span>Reserve</span>
-                </Button>
-              </div>
-            </article>
-          ))}
-        </div>
+                <div className="p-4 border-t border-line bg-canvas/40 flex items-center justify-between gap-3">
+                  <div>
+                    <span className="font-mono text-base font-semibold text-ink block">
+                      {formatNpr(vehicle.dailyRateNpr)}
+                      <span className="font-sans text-xs font-normal text-ink-muted">
+                        {" "}
+                        / day
+                      </span>
+                    </span>
+                    {vehicle.driverDailyFeeNpr > 0 && (
+                      <span className="text-[11px] text-ink-muted">
+                        +{formatNpr(vehicle.driverDailyFeeNpr)}/day with driver
+                      </span>
+                    )}
+                  </div>
+
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => openReserveSheet(vehicle)}
+                  >
+                    <CarProfile size={15} />
+                    <span>Reserve</span>
+                  </Button>
+                </div>
+              </motion.article>
+            ))}
+          </AnimatePresence>
+        </motion.div>
       )}
 
       <DemoNote />
@@ -438,181 +456,179 @@ export function RentalsClient() {
               currentStep={bookingStep}
             />
 
-            {bookingStep === 0 && (
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <FormField id="veh-bk-city" label="Pickup city">
-                    <select
-                      id="veh-bk-city"
-                      value={effectivePickupCity}
-                      onChange={(e) => setPickupCity(e.target.value as CityId)}
-                      className={fieldInputClass}
-                    >
-                      {activeVehicle.availableCities.map((c) => (
-                        <option key={c} value={c}>
-                          {CITIES[c].name}
-                        </option>
-                      ))}
-                    </select>
-                  </FormField>
+            <TransitionPanel activeIndex={bookingStep} direction={stepDirection}>
+              {[
+                <div key="dates" className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <FormField id="veh-bk-city" label="Pickup city">
+                      <select
+                        id="veh-bk-city"
+                        value={effectivePickupCity}
+                        onChange={(e) => setPickupCity(e.target.value as CityId)}
+                        className={fieldInputClass}
+                      >
+                        {activeVehicle.availableCities.map((c) => (
+                          <option key={c} value={c}>
+                            {CITIES[c].name}
+                          </option>
+                        ))}
+                      </select>
+                    </FormField>
 
-                  <FormField id="veh-bk-mode" label="Driver option">
-                    <select
-                      id="veh-bk-mode"
-                      value={effectiveDriveMode}
-                      onChange={(e) =>
-                        setSelectedDriveMode(e.target.value as RentalDriveMode)
-                      }
-                      className={fieldInputClass}
-                    >
-                      {activeVehicle.supportedModes.map((m) => (
-                        <option key={m} value={m}>
-                          {m === "chauffeured"
-                            ? `Chauffeured (+${formatNpr(activeVehicle.driverDailyFeeNpr)}/day)`
-                            : "Self-drive (valid license required)"}
-                        </option>
-                      ))}
-                    </select>
-                  </FormField>
+                    <FormField id="veh-bk-mode" label="Driver option">
+                      <select
+                        id="veh-bk-mode"
+                        value={effectiveDriveMode}
+                        onChange={(e) =>
+                          setSelectedDriveMode(e.target.value as RentalDriveMode)
+                        }
+                        className={fieldInputClass}
+                      >
+                        {activeVehicle.supportedModes.map((m) => (
+                          <option key={m} value={m}>
+                            {m === "chauffeured"
+                              ? `Chauffeured (+${formatNpr(activeVehicle.driverDailyFeeNpr)}/day)`
+                              : "Self-drive (valid license required)"}
+                          </option>
+                        ))}
+                      </select>
+                    </FormField>
 
-                  <FormField id="veh-bk-start" label="Pickup date">
-                    <input
-                      id="veh-bk-start"
-                      type="date"
-                      value={searchQuery.departureDate}
-                      onChange={(e) =>
-                        updateSearchQuery({ departureDate: e.target.value })
-                      }
-                      className={`${fieldInputClass} font-mono`}
-                    />
-                  </FormField>
+                    <FormField id="veh-bk-start" label="Pickup date">
+                      <input
+                        id="veh-bk-start"
+                        type="date"
+                        value={searchQuery.departureDate}
+                        onChange={(e) =>
+                          updateSearchQuery({ departureDate: e.target.value })
+                        }
+                        className={`${fieldInputClass} font-mono`}
+                      />
+                    </FormField>
 
-                  <FormField id="veh-bk-end" label="Return date">
-                    <input
-                      id="veh-bk-end"
-                      type="date"
-                      min={searchQuery.departureDate}
-                      value={searchQuery.returnDate}
-                      onChange={(e) =>
-                        updateSearchQuery({ returnDate: e.target.value })
-                      }
-                      className={`${fieldInputClass} font-mono`}
-                    />
-                  </FormField>
-                </div>
-
-                <div className="flex items-center justify-between pt-3 border-t border-line">
-                  <div>
-                    <span className="text-xs text-ink-muted block">
-                      {rentalDays} {rentalDays === 1 ? "day" : "days"} ×{" "}
-                      {formatNpr(dailyTotal)}
-                    </span>
-                    <span className="font-mono text-lg font-semibold text-ink">
-                      {formatNpr(totalRentalNpr)}
-                    </span>
+                    <FormField id="veh-bk-end" label="Return date">
+                      <input
+                        id="veh-bk-end"
+                        type="date"
+                        min={searchQuery.departureDate}
+                        value={searchQuery.returnDate}
+                        onChange={(e) =>
+                          updateSearchQuery({ returnDate: e.target.value })
+                        }
+                        className={`${fieldInputClass} font-mono`}
+                      />
+                    </FormField>
                   </div>
-                  <Button type="button" onClick={() => setBookingStep(1)}>
-                    Continue
-                  </Button>
-                </div>
-              </div>
-            )}
 
-            {bookingStep === 1 && (
-              <form onSubmit={handleConfirmRental} className="space-y-4">
-                <FormField id="veh-name" label="Full name">
-                  <input
-                    id="veh-name"
-                    type="text"
-                    required
-                    value={renterName}
-                    onChange={(e) => setRenterName(e.target.value)}
-                    className={fieldInputClass}
-                  />
-                </FormField>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <FormField id="veh-email" label="Email">
-                    <input
-                      id="veh-email"
-                      type="email"
-                      required
-                      value={renterEmail}
-                      onChange={(e) => setRenterEmail(e.target.value)}
-                      className={fieldInputClass}
-                    />
-                  </FormField>
-
-                  <FormField id="veh-phone" label="Phone">
-                    <input
-                      id="veh-phone"
-                      type="tel"
-                      required
-                      value={renterPhone}
-                      onChange={(e) => setRenterPhone(e.target.value)}
-                      className={fieldInputClass}
-                    />
-                  </FormField>
-                </div>
-
-                <DemoNote />
-
-                <div className="flex items-center justify-between gap-3 pt-2 border-t border-line">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setBookingStep(0)}
-                  >
-                    Back
-                  </Button>
-                  <Button type="submit">
-                    Save demo rental ({formatNpr(totalRentalNpr)})
-                  </Button>
-                </div>
-              </form>
-            )}
-
-            {bookingStep === 2 && (
-              <div className="space-y-4 py-2">
-                <div className="flex items-start gap-3 p-4 rounded-xl border border-line bg-canvas">
-                  <CheckCircle
-                    size={22}
-                    weight="fill"
-                    className="text-brand shrink-0 mt-0.5"
-                  />
-                  <div className="space-y-1 text-sm">
-                    <p className="font-semibold text-ink">
-                      Vehicle saved to your trip ({confirmedRef})
-                    </p>
-                    <p className="text-xs text-ink-secondary">
-                      {activeVehicle.name} in {CITIES[effectivePickupCity].name}{" "}
-                      ·{" "}
-                      <span className="font-mono">
-                        {searchQuery.departureDate} to {searchQuery.returnDate}
-                      </span>{" "}
-                      ({rentalDays} {rentalDays === 1 ? "day" : "days"},{" "}
-                      {effectiveDriveMode}).
-                    </p>
+                  <div className="flex items-center justify-between pt-3 border-t border-line">
+                    <div>
+                      <span className="text-xs text-ink-muted block">
+                        {rentalDays} {rentalDays === 1 ? "day" : "days"} ×{" "}
+                        {formatNpr(dailyTotal)}
+                      </span>
+                      <span className="font-mono text-lg font-semibold text-ink">
+                        <AnimatedNumber value={totalRentalNpr} format={formatNpr} />
+                      </span>
+                    </div>
+                    <Button type="button" onClick={() => goToStep(1)}>
+                      Continue
+                    </Button>
                   </div>
-                </div>
+                </div>,
 
-                <DemoNote />
+                <form key="details" onSubmit={handleConfirmRental} className="space-y-4">
+                  <FormField id="veh-name" label="Full name">
+                    <input
+                      id="veh-name"
+                      type="text"
+                      required
+                      value={renterName}
+                      onChange={(e) => setRenterName(e.target.value)}
+                      className={fieldInputClass}
+                    />
+                  </FormField>
 
-                <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2">
-                  <Button variant="outline" type="button" onClick={closeSheet}>
-                    Close
-                  </Button>
-                  <Link
-                    href="/my-trips"
-                    onClick={closeSheet}
-                    className="min-h-[44px] px-4 rounded-lg bg-brand hover:bg-brand-hover text-brand-fg text-sm font-medium inline-flex items-center gap-1.5"
-                  >
-                    <span>View in My Trips</span>
-                    <ArrowRight size={14} />
-                  </Link>
-                </div>
-              </div>
-            )}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <FormField id="veh-email" label="Email">
+                      <input
+                        id="veh-email"
+                        type="email"
+                        required
+                        value={renterEmail}
+                        onChange={(e) => setRenterEmail(e.target.value)}
+                        className={fieldInputClass}
+                      />
+                    </FormField>
+
+                    <FormField id="veh-phone" label="Phone">
+                      <input
+                        id="veh-phone"
+                        type="tel"
+                        required
+                        value={renterPhone}
+                        onChange={(e) => setRenterPhone(e.target.value)}
+                        className={fieldInputClass}
+                      />
+                    </FormField>
+                  </div>
+
+                  <DemoNote />
+
+                  <div className="flex items-center justify-between gap-3 pt-2 border-t border-line">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => goToStep(0)}
+                    >
+                      Back
+                    </Button>
+                    <Button type="submit">
+                      Save demo rental ({formatNpr(totalRentalNpr)})
+                    </Button>
+                  </div>
+                </form>,
+
+                <div key="done" className="space-y-4 py-2">
+                  <div className="flex items-start gap-3 p-4 rounded-xl border border-line bg-canvas">
+                    <CheckCircle
+                      size={22}
+                      weight="fill"
+                      className="text-brand shrink-0 mt-0.5"
+                    />
+                    <div className="space-y-1 text-sm">
+                      <p className="font-semibold text-ink">
+                        Vehicle saved to your trip ({confirmedRef})
+                      </p>
+                      <p className="text-xs text-ink-secondary">
+                        {activeVehicle.name} in {CITIES[effectivePickupCity].name}{" "}
+                        ·{" "}
+                        <span className="font-mono">
+                          {searchQuery.departureDate} to {searchQuery.returnDate}
+                        </span>{" "}
+                        ({rentalDays} {rentalDays === 1 ? "day" : "days"},{" "}
+                        {effectiveDriveMode}).
+                      </p>
+                    </div>
+                  </div>
+
+                  <DemoNote />
+
+                  <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2">
+                    <Button variant="outline" type="button" onClick={closeSheet}>
+                      Close
+                    </Button>
+                    <Link
+                      href="/my-trips"
+                      onClick={closeSheet}
+                      className="min-h-[44px] px-4 rounded-lg bg-brand hover:bg-brand-hover text-brand-fg text-sm font-medium inline-flex items-center gap-1.5"
+                    >
+                      <span>View in My Trips</span>
+                      <ArrowRight size={14} />
+                    </Link>
+                  </div>
+                </div>,
+              ]}
+            </TransitionPanel>
           </div>
         )}
       </BottomSheetModal>

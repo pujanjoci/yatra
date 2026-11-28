@@ -6,9 +6,13 @@ import {
   ArrowDown,
   ArrowUp,
   DotsSixVertical,
+  ListBullets,
+  MapTrifold,
   Plus,
   Trash,
 } from "@phosphor-icons/react";
+import { AnimatePresence, motion } from "motion/react";
+import { AnimatedBackground } from "@/components/motion-primitives/animated-background";
 import { CITIES, CITY_LIST } from "@/lib/data/cities";
 import { getPlacesByCity } from "@/lib/data/destinations";
 import {
@@ -47,6 +51,7 @@ export function PlannerClient() {
   } = useTrip();
 
   const [selectedDayNum, setSelectedDayNum] = useState<number>(1);
+  const [mobileView, setMobileView] = useState<"schedule" | "map">("schedule");
   const [newTripSheetOpen, setNewTripSheetOpen] = useState(false);
   const [customSheetOpen, setCustomSheetOpen] = useState(false);
 
@@ -222,23 +227,31 @@ export function PlannerClient() {
         {/* Day Tabs + Actions */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-            {activeTrip.itineraryDays.map((day) => {
-              const selected = activeDay?.dayNumber === day.dayNumber;
-              return (
-                <button
-                  key={day.dayNumber}
-                  type="button"
-                  onClick={() => setSelectedDayNum(day.dayNumber)}
-                  className={`min-h-[40px] px-3.5 rounded-lg text-sm font-medium shrink-0 cursor-pointer ${
-                    selected
-                      ? "bg-brand text-brand-fg"
-                      : "border border-line bg-surface text-ink-secondary hover:text-ink"
-                  }`}
-                >
-                  Day {day.dayNumber} ({day.items.length})
-                </button>
-              );
-            })}
+            <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-elevated">
+              <AnimatedBackground
+                value={String(activeDay?.dayNumber ?? 1)}
+                onValueChange={(id) => setSelectedDayNum(Number(id))}
+                className="rounded-md bg-brand"
+              >
+                {activeTrip.itineraryDays.map((day) => {
+                  const selected = activeDay?.dayNumber === day.dayNumber;
+                  return (
+                    <button
+                      key={day.dayNumber}
+                      data-id={String(day.dayNumber)}
+                      type="button"
+                      className={`min-h-[36px] px-3 rounded-md text-xs sm:text-sm font-medium shrink-0 transition-colors cursor-pointer ${
+                        selected
+                          ? "text-brand-fg font-semibold"
+                          : "text-ink-secondary hover:text-ink"
+                      }`}
+                    >
+                      Day {day.dayNumber} ({day.items.length})
+                    </button>
+                  );
+                })}
+              </AnimatedBackground>
+            </div>
             <button
               type="button"
               onClick={addItineraryDay}
@@ -249,6 +262,36 @@ export function PlannerClient() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {/* Mobile Schedule / Map view switch */}
+            <div className="lg:hidden inline-flex items-center gap-1 p-1 rounded-lg bg-elevated">
+              <AnimatedBackground
+                value={mobileView}
+                onValueChange={(id) => setMobileView(id as "schedule" | "map")}
+                className="rounded-md bg-surface border border-line"
+              >
+                <button
+                  data-id="schedule"
+                  type="button"
+                  className={`min-h-[34px] px-2.5 rounded-md text-xs font-medium inline-flex items-center gap-1 cursor-pointer ${
+                    mobileView === "schedule" ? "text-ink" : "text-ink-secondary"
+                  }`}
+                >
+                  <ListBullets size={14} />
+                  <span>Schedule</span>
+                </button>
+                <button
+                  data-id="map"
+                  type="button"
+                  className={`min-h-[34px] px-2.5 rounded-md text-xs font-medium inline-flex items-center gap-1 cursor-pointer ${
+                    mobileView === "map" ? "text-ink" : "text-ink-secondary"
+                  }`}
+                >
+                  <MapTrifold size={14} />
+                  <span>Map</span>
+                </button>
+              </AnimatedBackground>
+            </div>
+
             {activeDay && activeDay.items.length > 1 && (
               <Button
                 type="button"
@@ -274,7 +317,20 @@ export function PlannerClient() {
       {activeDay && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left: Draggable Daily Schedule */}
-          <div className="lg:col-span-7 space-y-3">
+          <div
+            className={`lg:col-span-7 space-y-3 ${
+              mobileView === "map" ? "hidden lg:block" : ""
+            }`}
+          >
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={`day-${activeDay.dayNumber}`}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.18, ease: [0.32, 0.72, 0, 1] }}
+                className="space-y-3"
+              >
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-secondary">
               <span className="font-mono">
                 {activeDay.date ?? `Day ${activeDay.dayNumber}`}
@@ -334,8 +390,10 @@ export function PlannerClient() {
                     dragIndex !== idx;
 
                   return (
-                    <div
+                    <motion.div
                       key={item.id}
+                      layout="position"
+                      transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
                       data-stop-index={idx}
                       draggable
                       onDragStart={() => {
@@ -535,15 +593,21 @@ export function PlannerClient() {
                           </div>
                         </div>
                       </article>
-                    </div>
+                    </motion.div>
                   );
                 })}
               </div>
             )}
+              </motion.div>
+            </AnimatePresence>
           </div>
 
           {/* Right: Map + Add Places List */}
-          <div className="lg:col-span-5 space-y-5">
+          <div
+            className={`lg:col-span-5 space-y-5 ${
+              mobileView === "schedule" ? "hidden lg:block" : ""
+            }`}
+          >
             <ItineraryMap
               cityName={CITIES[activeTrip.destination].name}
               anchorLabel={anchorLabel}

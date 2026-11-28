@@ -6,10 +6,12 @@ import {
   AirplaneTilt,
   ArrowsLeftRight,
   Bus,
+  CaretDown,
   Faders,
   Star,
   SuitcaseRolling,
 } from "@phosphor-icons/react";
+import { AnimatePresence, motion } from "motion/react";
 import { CITIES, CITY_LIST } from "@/lib/data/cities";
 import { getBusesForRoute, getFlightsForRoute } from "@/lib/data/transport";
 import { formatDuration, formatNpr } from "@/lib/services/travelService";
@@ -18,6 +20,7 @@ import { useTrip } from "@/components/providers/TripProvider";
 import { BusSeatSelectorModal } from "./BusSeatSelectorModal";
 import { FlightBookingModal } from "./FlightBookingModal";
 import { AnimatedBackground } from "@/components/motion-primitives/animated-background";
+import { DisclosureContent } from "@/components/motion-primitives/disclosure";
 import {
   BottomSheetModal,
   Button,
@@ -81,6 +84,8 @@ export function TravelBookingClient() {
   );
   const [activeFlightModal, setActiveFlightModal] =
     useState<FlightOffer | null>(null);
+  const [expandedRouteId, setExpandedRouteId] = useState<string | null>(null);
+  const [swapCount, setSwapCount] = useState(0);
 
   const rawBuses = useMemo(
     () => getBusesForRoute(effectiveOrigin, effectiveDestination),
@@ -169,6 +174,7 @@ export function TravelBookingClient() {
               <button
                 type="button"
                 onClick={() => {
+                  setSwapCount((c) => c + 1);
                   setRouteEditedOnKey(urlKey);
                   updateSearchQuery({
                     origin: effectiveDestination,
@@ -177,9 +183,15 @@ export function TravelBookingClient() {
                   });
                 }}
                 aria-label="Swap origin and destination"
-                className="min-h-[44px] w-11 shrink-0 rounded-lg border border-line-strong bg-surface hover:bg-elevated flex items-center justify-center text-ink cursor-pointer"
+                className="min-h-[44px] w-11 shrink-0 rounded-lg border border-line-strong bg-surface hover:bg-elevated flex items-center justify-center text-ink transition-colors cursor-pointer"
               >
-                <ArrowsLeftRight size={16} />
+                <motion.span
+                  animate={{ rotate: swapCount * 180 }}
+                  transition={{ type: "spring", stiffness: 360, damping: 24 }}
+                  className="inline-flex items-center justify-center"
+                >
+                  <ArrowsLeftRight size={16} />
+                </motion.span>
               </button>
             </div>
           </div>
@@ -380,7 +392,15 @@ export function TravelBookingClient() {
         </div>
       </div>
 
-      {/* Results with Visual Route Timeline Graphics */}
+      {/* Results with Visual Route Timeline Graphics & Smooth Mode Transition */}
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={`${mode}-${effectiveOrigin}-${effectiveDestination}`}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}
+        >
       {effectiveOrigin === effectiveDestination ? (
         <EmptyState
           title="Origin and destination are the same."
@@ -406,11 +426,11 @@ export function TravelBookingClient() {
           />
         ) : (
           <div className="rounded-xl border border-line bg-surface divide-y divide-line">
-            {filteredBuses.map((bus) => (
-              <div
-                key={bus.id}
-                className="p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center"
-              >
+            {filteredBuses.map((bus) => {
+              const isExpanded = expandedRouteId === bus.id;
+              return (
+              <div key={bus.id} className="p-4 sm:p-5 space-y-0">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
                 {/* Visual Departure -> Coach Graphic -> Arrival */}
                 <div className="lg:col-span-4 flex items-center gap-3">
                   <div>
@@ -464,10 +484,28 @@ export function TravelBookingClient() {
                       {bus.operatorRating}
                     </span>
                   </div>
-                  <p className="text-xs text-ink-secondary">
-                    {bus.busType} ({bus.layoutType}) ·{" "}
-                    {bus.amenities.slice(0, 3).join(", ")}
-                  </p>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-secondary">
+                    <span>
+                      {bus.busType} ({bus.layoutType}) ·{" "}
+                      {bus.amenities.slice(0, 3).join(", ")}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedRouteId(isExpanded ? null : bus.id)
+                      }
+                      aria-expanded={isExpanded}
+                      className="inline-flex items-center gap-1 font-medium text-brand hover:underline cursor-pointer"
+                    >
+                      <span>{isExpanded ? "Hide details" : "Route details"}</span>
+                      <CaretDown
+                        size={12}
+                        className={`transition-transform duration-200 ${
+                          isExpanded ? "rotate-180" : ""
+                        }`}
+                      />
+                    </button>
+                  </div>
                 </div>
 
                 {/* Price & Action */}
@@ -488,8 +526,49 @@ export function TravelBookingClient() {
                     Select seat
                   </Button>
                 </div>
+                </div>
+
+                <DisclosureContent open={isExpanded}>
+                  <div className="mt-4 pt-3.5 border-t border-line grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                    <div className="space-y-1">
+                      <p className="font-mono uppercase tracking-wider text-[10px] text-ink-muted">
+                        Boarding points
+                      </p>
+                      <ul className="space-y-0.5 text-ink-secondary">
+                        {bus.boardingPoints.map((bp) => (
+                          <li key={bp.name}>
+                            <span className="font-mono text-ink">{bp.time}</span>{" "}
+                            · {bp.name}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div className="space-y-1">
+                      <p className="font-mono uppercase tracking-wider text-[10px] text-ink-muted">
+                        Dropping points
+                      </p>
+                      <ul className="space-y-0.5 text-ink-secondary">
+                        {bus.droppingPoints.map((dp) => (
+                          <li key={dp.name}>
+                            <span className="font-mono text-ink">{dp.time}</span>{" "}
+                            · {dp.name}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div className="space-y-1">
+                      <p className="font-mono uppercase tracking-wider text-[10px] text-ink-muted">
+                        Amenities &amp; layout
+                      </p>
+                      <p className="text-ink-secondary leading-relaxed">
+                        {bus.amenities.join(" · ")}
+                      </p>
+                    </div>
+                  </div>
+                </DisclosureContent>
               </div>
-            ))}
+              );
+            })}
           </div>
         )
       ) : sortedFlights.length === 0 ? (
@@ -513,11 +592,11 @@ export function TravelBookingClient() {
         />
       ) : (
         <div className="rounded-xl border border-line bg-surface divide-y divide-line">
-          {sortedFlights.map((flt) => (
-            <div
-              key={flt.id}
-              className="p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center"
-            >
+          {sortedFlights.map((flt) => {
+            const isExpanded = expandedRouteId === flt.id;
+            return (
+            <div key={flt.id} className="p-4 sm:p-5">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
               {/* Visual Flight Arc Graphic */}
               <div className="lg:col-span-4 flex items-center gap-3">
                 <div>
@@ -569,14 +648,30 @@ export function TravelBookingClient() {
                       {flt.flightNumber}
                     </span>
                   </h2>
-                  <p className="text-xs text-ink-secondary inline-flex items-center gap-1.5 flex-wrap">
+                  <div className="text-xs text-ink-secondary flex items-center gap-1.5 flex-wrap">
                     <span>{flt.aircraft}</span>
                     <span>·</span>
                     <span className="inline-flex items-center gap-1">
                       <SuitcaseRolling size={13} className="text-brand" />
                       {flt.checkedBaggageKg}kg + {flt.cabinBaggageKg}kg
                     </span>
-                  </p>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedRouteId(isExpanded ? null : flt.id)
+                      }
+                      aria-expanded={isExpanded}
+                      className="inline-flex items-center gap-1 font-medium text-brand hover:underline cursor-pointer ml-1"
+                    >
+                      <span>{isExpanded ? "Hide" : "Details"}</span>
+                      <CaretDown
+                        size={12}
+                        className={`transition-transform duration-200 ${
+                          isExpanded ? "rotate-180" : ""
+                        }`}
+                      />
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -597,10 +692,43 @@ export function TravelBookingClient() {
                   Select flight
                 </Button>
               </div>
+              </div>
+
+              <DisclosureContent open={isExpanded}>
+                <div className="mt-4 pt-3.5 border-t border-line grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                  <div className="space-y-1">
+                    <p className="font-mono uppercase tracking-wider text-[10px] text-ink-muted">
+                      Baggage allowance
+                    </p>
+                    <p className="text-ink-secondary">
+                      {flt.checkedBaggageKg} kg checked · {flt.cabinBaggageKg} kg cabin
+                    </p>
+                  </div>
+                  <div className="space-y-1">
+                    <p className="font-mono uppercase tracking-wider text-[10px] text-ink-muted">
+                      Fare terms
+                    </p>
+                    <p className="text-ink-secondary">
+                      {flt.refundable ? "Refundable with fee" : "Non-refundable"} · Direct flight
+                    </p>
+                  </div>
+                  <div className="space-y-1">
+                    <p className="font-mono uppercase tracking-wider text-[10px] text-ink-muted">
+                      Aircraft &amp; route
+                    </p>
+                    <p className="text-ink-secondary">
+                      {flt.aircraft} · {flt.originAirport} → {flt.destinationAirport}
+                    </p>
+                  </div>
+                </div>
+              </DisclosureContent>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
+        </motion.div>
+      </AnimatePresence>
 
       <BottomSheetModal
         open={mobileFiltersOpen}
