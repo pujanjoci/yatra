@@ -219,9 +219,11 @@ export function HomeClient() {
         <HeroBackgroundVideo />
 
         <div className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 space-y-6 sm:space-y-10">
-          <div className="text-center max-w-2xl mx-auto">
+          <div className="text-center max-w-4xl mx-auto">
             <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-medium tracking-tight text-white leading-[1.08] drop-shadow-sm">
-              Travel Nepal, one plan.
+              Every Journey,{" "}
+              <br className="sm:hidden" />
+              One Place.
             </h1>
           </div>
 
