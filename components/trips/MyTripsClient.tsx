@@ -13,7 +13,6 @@ import {
   CalendarBlank,
   CarProfile,
   CaretDown,
-  MapTrifold,
   Plus,
 } from "@phosphor-icons/react";
 import { AnimatedBackground } from "@/components/motion-primitives/animated-background";
@@ -30,7 +29,6 @@ import {
 import { useTrip } from "@/components/providers/TripProvider";
 import {
   Button,
-  DemoNote,
   EmptyState,
 } from "@/components/ui/primitives";
 
@@ -59,9 +57,12 @@ export function MyTripsClient() {
   );
 
   const selectedTrip = useMemo(() => {
-    if (activeTrip.status === tab) return activeTrip;
-    return visibleTrips[0] ?? null;
-  }, [activeTrip, tab, visibleTrips]);
+    return (
+      visibleTrips.find((t) => t.id === activeTrip.id) ??
+      visibleTrips[0] ??
+      null
+    );
+  }, [activeTrip.id, visibleTrips]);
 
   const savedPlaces = useMemo(() => {
     if (!selectedTrip) return [];
@@ -132,7 +133,7 @@ export function MyTripsClient() {
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
-        <h1 className="font-display text-xl sm:text-2xl font-semibold text-ink">
+        <h1 className="font-display text-2xl sm:text-3xl font-medium text-ink">
           My Trips
         </h1>
 
@@ -152,11 +153,10 @@ export function MyTripsClient() {
                 type="button"
                 role="tab"
                 aria-selected={tab === "upcoming"}
-                className={`min-h-[36px] px-3 rounded-md text-xs font-medium cursor-pointer transition-colors ${
-                  tab === "upcoming"
+                className={`min-h-[36px] px-3 rounded-md text-xs font-medium cursor-pointer transition-colors ${tab === "upcoming"
                     ? "text-ink font-semibold"
                     : "text-ink-secondary hover:text-ink"
-                }`}
+                  }`}
               >
                 Upcoming ({trips.filter((t) => t.status === "upcoming").length})
               </button>
@@ -165,25 +165,26 @@ export function MyTripsClient() {
                 type="button"
                 role="tab"
                 aria-selected={tab === "completed"}
-                className={`min-h-[36px] px-3 rounded-md text-xs font-medium cursor-pointer transition-colors ${
-                  tab === "completed"
+                className={`min-h-[36px] px-3 rounded-md text-xs font-medium cursor-pointer transition-colors ${tab === "completed"
                     ? "text-ink font-semibold"
                     : "text-ink-secondary hover:text-ink"
-                }`}
+                  }`}
               >
                 Past ({trips.filter((t) => t.status === "completed").length})
               </button>
             </AnimatedBackground>
           </div>
 
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={resetDemoData}
-          >
-            Reset demo
-          </Button>
+          {trips.length > 0 && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={resetDemoData}
+            >
+              Clear trips
+            </Button>
+          )}
         </div>
       </div>
 
@@ -211,11 +212,10 @@ export function MyTripsClient() {
                     key={t.id}
                     type="button"
                     onClick={() => setActiveTripId(t.id)}
-                    className={`min-h-[40px] px-3.5 rounded-lg border text-xs font-medium shrink-0 cursor-pointer ${
-                      active
+                    className={`min-h-[40px] px-3.5 rounded-lg border text-xs font-medium shrink-0 cursor-pointer ${active
                         ? "border-brand bg-brand-soft text-brand font-semibold"
                         : "border-line bg-surface text-ink-secondary hover:text-ink"
-                    }`}
+                      }`}
                   >
                     {t.title} ({t.startDate})
                   </button>
@@ -241,9 +241,9 @@ export function MyTripsClient() {
                   />
                 </div>
                 <div>
-                  <div className="flex items-center gap-2 font-display text-lg sm:text-xl font-semibold text-ink">
+                  <div className="flex items-center gap-2 font-display text-xl sm:text-2xl font-medium text-ink">
                     <span>{CITIES[selectedTrip.origin].name}</span>
-                    <ArrowRight size={15} className="text-brand" />
+                    <ArrowRight size={15} className="text-terracotta" />
                     <span>{CITIES[selectedTrip.destination].name}</span>
                   </div>
                   <p className="text-xs sm:text-sm text-ink-secondary mt-0.5 inline-flex items-center gap-1.5">
@@ -259,15 +259,6 @@ export function MyTripsClient() {
                   </p>
                 </div>
               </div>
-
-              <Link
-                href="/planner"
-                onClick={() => setActiveTripId(selectedTrip.id)}
-                className="min-h-[40px] px-4 rounded-lg bg-brand hover:bg-brand-hover text-brand-fg text-sm font-medium inline-flex items-center gap-1.5"
-              >
-                <MapTrifold size={16} />
-                <span>Edit itinerary</span>
-              </Link>
             </div>
 
             <div className="pt-4 border-t border-line grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
@@ -337,9 +328,9 @@ export function MyTripsClient() {
                 </div>
 
                 {selectedTrip.busBookings.length === 0 &&
-                selectedTrip.flightBookings.length === 0 &&
-                (selectedTrip.helicopterBookings?.length ?? 0) === 0 &&
-                (selectedTrip.vehicleBookings?.length ?? 0) === 0 ? (
+                  selectedTrip.flightBookings.length === 0 &&
+                  (selectedTrip.helicopterBookings?.length ?? 0) === 0 &&
+                  (selectedTrip.vehicleBookings?.length ?? 0) === 0 ? (
                   <EmptyState
                     title="No transport booked."
                     description={`Search buses, flights, helicopter charters, or vehicle rentals for ${CITIES[selectedTrip.destination].name}.`}
@@ -373,7 +364,7 @@ export function MyTripsClient() {
                               {formatNpr(hl.totalPriceNpr)}
                             </span>
                             <span className="font-mono text-xs text-ink-muted">
-                              {hl.referenceCode} · Demo
+                              {hl.referenceCode}
                             </span>
                           </div>
                         </div>
@@ -410,7 +401,7 @@ export function MyTripsClient() {
                               {formatNpr(vh.totalPriceNpr)}
                             </span>
                             <span className="font-mono text-xs text-ink-muted">
-                              {vh.referenceCode} · Demo
+                              {vh.referenceCode}
                             </span>
                           </div>
                         </div>
@@ -451,7 +442,7 @@ export function MyTripsClient() {
                                 {formatNpr(bk.totalPriceNpr)}
                               </span>
                               <span className="font-mono text-xs text-ink-muted">
-                                {bk.pnr} · Demo
+                                {bk.pnr}
                               </span>
                             </div>
                           </div>
@@ -498,7 +489,7 @@ export function MyTripsClient() {
                               {formatNpr(flt.totalPriceNpr)}
                             </span>
                             <span className="font-mono text-xs text-ink-muted">
-                              {flt.pnr} · Demo
+                              {flt.pnr}
                             </span>
                           </div>
                         </div>
@@ -566,7 +557,7 @@ export function MyTripsClient() {
                               {formatNpr(htl.totalPriceNpr)}
                             </span>
                             <span className="font-mono text-xs text-ink-muted">
-                              {htl.confirmationCode} · Demo
+                              {htl.confirmationCode}
                             </span>
                           </div>
                         </div>
@@ -616,15 +607,8 @@ export function MyTripsClient() {
               <section className="space-y-3">
                 <div className="flex items-baseline justify-between">
                   <h3 className="font-display text-base font-semibold text-ink">
-                    Itinerary
+                    Schedule
                   </h3>
-                  <Link
-                    href="/planner"
-                    onClick={() => setActiveTripId(selectedTrip.id)}
-                    className="text-xs font-medium text-brand hover:underline"
-                  >
-                    Open planner
-                  </Link>
                 </div>
 
                 <div className="rounded-xl border border-line bg-surface divide-y divide-line">
@@ -660,9 +644,8 @@ export function MyTripsClient() {
                             )}
                             <CaretDown
                               size={14}
-                              className={`text-ink-muted transition-transform duration-200 ${
-                                isOpen ? "rotate-180" : ""
-                              }`}
+                              className={`text-ink-muted transition-transform duration-200 ${isOpen ? "rotate-180" : ""
+                                }`}
                             />
                           </div>
                         </button>
@@ -766,7 +749,6 @@ export function MyTripsClient() {
             </div>
           </div>
 
-          <DemoNote />
         </>
       )}
     </div>

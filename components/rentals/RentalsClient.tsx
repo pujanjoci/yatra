@@ -26,16 +26,21 @@ import type {
   VehicleRentalBookingRecord,
 } from "@/lib/types";
 import { useTrip } from "@/components/providers/TripProvider";
+import { DirectorySidebarLayout } from "@/components/catalog/DirectorySidebarLayout";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
 import {
   BottomSheetModal,
   Button,
-  DemoNote,
   EmptyState,
   FilterChip,
   FormField,
   StepProgress,
   fieldInputClass,
 } from "@/components/ui/primitives";
+
+const PAGE_SIZE = 6;
 
 const CATEGORIES: ("all" | VehicleCategory)[] = [
   "all",
@@ -106,8 +111,13 @@ export function RentalsClient() {
   const [renterEmail, setRenterEmail] = useState("aarav.adhikari@example.com");
   const [renterPhone, setRenterPhone] = useState("+977 9841293840");
   const [confirmedRef, setConfirmedRef] = useState<string | null>(null);
+  const [searchText, setSearchText] = useState("");
+  const [maxRate, setMaxRate] = useState("");
+  const [page, setPage] = useState(1);
 
   const filteredVehicles = useMemo(() => {
+    const q = searchText.trim().toLowerCase();
+    const max = maxRate.trim() ? Number(maxRate) : null;
     return VEHICLE_RENTALS.filter((v) =>
       selectedCity === "all" ? true : v.availableCities.includes(selectedCity)
     )
@@ -116,8 +126,36 @@ export function RentalsClient() {
       )
       .filter((v) =>
         categoryFilter === "all" ? true : v.category === categoryFilter
-      );
-  }, [selectedCity, driveFilter, categoryFilter]);
+      )
+      .filter((v) => {
+        if (!q) return true;
+        return (
+          v.name.toLowerCase().includes(q) ||
+          v.category.toLowerCase().includes(q) ||
+          v.features.some((h) => h.toLowerCase().includes(q))
+        );
+      })
+      .filter((v) => {
+        if (max === null || Number.isNaN(max)) return true;
+        return v.dailyRateNpr <= max;
+      });
+  }, [selectedCity, driveFilter, categoryFilter, searchText, maxRate]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredVehicles.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedVehicles = filteredVehicles.slice(
+    (safePage - 1) * PAGE_SIZE,
+    safePage * PAGE_SIZE
+  );
+
+  const resetFilters = () => {
+    setCityChoice({ key: urlKey, city: "all" });
+    setDriveFilter("all");
+    setCategoryFilter("all");
+    setSearchText("");
+    setMaxRate("");
+    setPage(1);
+  };
 
   const rentalDays = computeRentalDays(
     searchQuery.departureDate,
@@ -184,259 +222,278 @@ export function RentalsClient() {
       renterEmail: renterEmail.trim(),
       renterPhone: renterPhone.trim(),
       totalPriceNpr: totalRentalNpr,
-      status: "Demo booking",
+      status: "Confirmed",
     };
     addVehicleBooking(record);
     setConfirmedRef(refCode);
     goToStep(2);
   };
 
-  return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8">
-      {/* Header */}
-      <div className="space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="space-y-1">
-            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-ink-muted">
-              Self-drive & chauffeured
-            </p>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-ink">
-              Vehicle rentals
-            </h1>
-          </div>
-          <span className="font-mono text-xs text-ink-secondary">
-            {filteredVehicles.length}{" "}
-            {filteredVehicles.length === 1 ? "vehicle" : "vehicles"} ·{" "}
-            {rentalDays} {rentalDays === 1 ? "day" : "days"}
-          </span>
+  const sidebar = (
+    <div className="space-y-4">
+      <div className="space-y-1.5">
+        <Label htmlFor="rnt-search">Search</Label>
+        <Input
+          id="rnt-search"
+          value={searchText}
+          onChange={(e) => {
+            setSearchText(e.target.value);
+            setPage(1);
+          }}
+          placeholder="4x4, EV, motorbike..."
+        />
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="rnt-city">Pickup City</Label>
+        <select
+          id="rnt-city"
+          value={selectedCity}
+          onChange={(e) => {
+            setCityChoice({
+              key: urlKey,
+              city: e.target.value as CityId | "all",
+            });
+            setPage(1);
+          }}
+          className={fieldInputClass}
+        >
+          <option value="all">All Nepal cities</option>
+          {CITY_LIST.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <div className="space-y-1.5">
+          <Label htmlFor="rnt-pickup">Pickup</Label>
+          <input
+            id="rnt-pickup"
+            type="date"
+            value={searchQuery.departureDate}
+            onChange={(e) =>
+              updateSearchQuery({ departureDate: e.target.value })
+            }
+            className={`${fieldInputClass} font-mono text-xs px-2`}
+          />
         </div>
-
-        {/* Search & Date Controls */}
-        <div className="p-4 rounded-xl border border-line bg-surface grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="rnt-city"
-              className="text-xs font-medium text-ink-secondary"
-            >
-              Pickup city
-            </label>
-            <select
-              id="rnt-city"
-              value={selectedCity}
-              onChange={(e) =>
-                setCityChoice({
-                  key: urlKey,
-                  city: e.target.value as CityId | "all",
-                })
-              }
-              className={fieldInputClass}
-            >
-              <option value="all">All Nepal cities</option>
-              {CITY_LIST.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="rnt-pickup"
-              className="text-xs font-medium text-ink-secondary"
-            >
-              Pickup date
-            </label>
-            <input
-              id="rnt-pickup"
-              type="date"
-              value={searchQuery.departureDate}
-              onChange={(e) =>
-                updateSearchQuery({ departureDate: e.target.value })
-              }
-              className={`${fieldInputClass} font-mono`}
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="rnt-return"
-              className="text-xs font-medium text-ink-secondary"
-            >
-              Return date
-            </label>
-            <input
-              id="rnt-return"
-              type="date"
-              min={searchQuery.departureDate}
-              value={searchQuery.returnDate}
-              onChange={(e) =>
-                updateSearchQuery({ returnDate: e.target.value })
-              }
-              className={`${fieldInputClass} font-mono`}
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="rnt-mode"
-              className="text-xs font-medium text-ink-secondary"
-            >
-              Driver option
-            </label>
-            <select
-              id="rnt-mode"
-              value={driveFilter}
-              onChange={(e) =>
-                setDriveFilter(e.target.value as "all" | RentalDriveMode)
-              }
-              className={fieldInputClass}
-            >
-              <option value="all">Chauffeured or self-drive</option>
-              <option value="chauffeured">With local driver</option>
-              <option value="self-drive">Self-drive</option>
-            </select>
-          </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="rnt-return">Return</Label>
+          <input
+            id="rnt-return"
+            type="date"
+            min={searchQuery.departureDate}
+            value={searchQuery.returnDate}
+            onChange={(e) =>
+              updateSearchQuery({ returnDate: e.target.value })
+            }
+            className={`${fieldInputClass} font-mono text-xs px-2`}
+          />
         </div>
+      </div>
 
-        {/* Category Chips */}
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+      <div className="space-y-1.5">
+        <Label htmlFor="rnt-mode">Driver Option</Label>
+        <select
+          id="rnt-mode"
+          value={driveFilter}
+          onChange={(e) => {
+            setDriveFilter(e.target.value as "all" | RentalDriveMode);
+            setPage(1);
+          }}
+          className={fieldInputClass}
+        >
+          <option value="all">Chauffeured or self-drive</option>
+          <option value="chauffeured">With local driver</option>
+          <option value="self-drive">Self-drive</option>
+        </select>
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="rnt-max">Max Daily Rate (NPR)</Label>
+        <Input
+          id="rnt-max"
+          type="number"
+          min={0}
+          value={maxRate}
+          onChange={(e) => {
+            setMaxRate(e.target.value);
+            setPage(1);
+          }}
+          placeholder="Any rate"
+        />
+      </div>
+
+      <Separator />
+
+      <div className="space-y-2">
+        <Label>Vehicle Category</Label>
+        <div className="flex flex-wrap gap-1.5">
           {CATEGORIES.map((cat) => (
             <FilterChip
               key={cat}
               active={categoryFilter === cat}
-              onClick={() => setCategoryFilter(cat)}
+              onClick={() => {
+                setCategoryFilter(cat);
+                setPage(1);
+              }}
             >
-              {cat === "all" ? "All categories" : cat}
+              {cat === "all" ? "All" : cat}
             </FilterChip>
           ))}
         </div>
       </div>
+    </div>
+  );
 
-      {/* Vehicle Cards */}
-      {filteredVehicles.length === 0 ? (
-        <EmptyState
-          title="No vehicles match these filters."
-          action={
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setCityChoice({ key: urlKey, city: "all" });
-                setDriveFilter("all");
-                setCategoryFilter("all");
-              }}
-            >
-              Reset filters
-            </Button>
-          }
-        />
-      ) : (
-        <motion.div
-          layout
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
-        >
-          <AnimatePresence mode="popLayout" initial={false}>
-            {filteredVehicles.map((vehicle) => (
-              <motion.article
-                key={vehicle.id}
-                layout
-                initial={{ opacity: 0, scale: 0.98 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.98 }}
-                transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
-                className="group rounded-xl border border-line bg-surface overflow-hidden flex flex-col justify-between hover:border-brand transition-colors"
+  return (
+    <>
+      <DirectorySidebarLayout
+        title="Vehicle & Bike Rentals"
+        subtitle="Reserve chauffeured or self-drive 4x4 SUVs, electric crossovers, vans, and touring motorcycles."
+        sidebar={sidebar}
+        mobileFilterCount={
+          (selectedCity !== "all" ? 1 : 0) +
+          (driveFilter !== "all" ? 1 : 0) +
+          (categoryFilter !== "all" ? 1 : 0) +
+          (searchText ? 1 : 0) +
+          (maxRate ? 1 : 0)
+        }
+        onResetFilters={resetFilters}
+        resultCount={filteredVehicles.length}
+        pagination={{
+          page: safePage,
+          totalPages,
+          onPageChange: setPage,
+        }}
+      >
+        {/* Vehicle Cards */}
+        {paginatedVehicles.length === 0 ? (
+          <EmptyState
+            title="No vehicles match these filters."
+            action={
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setCityChoice({ key: urlKey, city: "all" });
+                  setDriveFilter("all");
+                  setCategoryFilter("all");
+                }}
               >
-                <div>
-                  <div className="relative aspect-[16/10] w-full bg-elevated overflow-hidden">
-                    <Image
-                      src={vehicle.image}
-                      alt={vehicle.name}
-                      fill
-                      sizes="(max-width: 768px) 100vw, 33vw"
-                      className="object-cover group-hover:scale-[1.03] transition-transform duration-500 ease-out"
-                    />
-                    <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/65 text-white font-mono text-[11px]">
-                      {vehicle.category}
-                    </span>
-                  </div>
-
-                  <div className="p-4 space-y-2.5">
-                    <div className="space-y-1">
-                      <h2 className="font-display text-base sm:text-lg font-semibold text-ink">
-                        {vehicle.name}
-                      </h2>
-                      <p className="text-xs text-ink-secondary">
-                        {vehicle.idealFor}
-                      </p>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-ink-muted">
-                      <span className="inline-flex items-center gap-1">
-                        <Users size={13} />
-                        {vehicle.seats} seats
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <SuitcaseRolling size={13} />
-                        {vehicle.luggageBags} bags
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <GasPump size={13} />
-                        {vehicle.fuelType} · {vehicle.transmission}
-                      </span>
-                    </div>
-
-                    <div className="flex flex-wrap gap-1.5 pt-0.5">
-                      {vehicle.supportedModes.map((m) => (
-                        <span
-                          key={m}
-                          className="px-2 py-0.5 rounded bg-elevated text-[11px] font-medium text-ink capitalize"
-                        >
-                          {m}
-                        </span>
-                      ))}
-                      <span className="px-2 py-0.5 rounded bg-canvas border border-line text-[11px] text-ink-secondary">
-                        {vehicle.availableCities
-                          .map((c) => CITIES[c].name)
-                          .join(", ")}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="p-4 border-t border-line bg-canvas/40 flex items-center justify-between gap-3">
+                Reset filters
+              </Button>
+            }
+          />
+        ) : (
+          <motion.div
+            layout
+            className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4"
+          >
+            <AnimatePresence mode="popLayout" initial={false}>
+              {paginatedVehicles.map((vehicle) => (
+                <motion.article
+                  key={vehicle.id}
+                  layout
+                  initial={{ opacity: 0, scale: 0.98 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.98 }}
+                  transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
+                  className="group rounded-xl border border-line bg-surface overflow-hidden flex flex-col justify-between hover:border-brand transition-colors"
+                >
                   <div>
-                    <span className="font-mono text-base font-semibold text-ink block">
-                      {formatNpr(vehicle.dailyRateNpr)}
-                      <span className="font-sans text-xs font-normal text-ink-muted">
-                        {" "}
-                        / day
-                      </span>
-                    </span>
-                    {vehicle.driverDailyFeeNpr > 0 && (
-                      <span className="text-[11px] text-ink-muted">
-                        +{formatNpr(vehicle.driverDailyFeeNpr)}/day with driver
-                      </span>
-                    )}
+                    <div className="relative aspect-[16/10] w-full bg-elevated overflow-hidden">
+                      <Image
+                        src={vehicle.image}
+                        alt={vehicle.name}
+                        fill
+                        sizes="(max-width: 768px) 100vw, 33vw"
+                        className="object-cover group-hover:scale-[1.03] transition-transform duration-500 ease-out"
+                      />
+                    </div>
+
+                    <div className="p-4 space-y-2.5">
+                      <div className="space-y-1">
+                        <span className="text-[11px] font-medium text-terracotta block">
+                          {vehicle.category}
+                        </span>
+                        <h2 className="font-display text-lg font-medium text-ink">
+                          {vehicle.name}
+                        </h2>
+                        <p className="text-xs text-ink-secondary">
+                          {vehicle.idealFor}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-ink-muted">
+                        <span className="inline-flex items-center gap-1">
+                          <Users size={13} />
+                          {vehicle.seats} seats
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <SuitcaseRolling size={13} />
+                          {vehicle.luggageBags} bags
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <GasPump size={13} />
+                          {vehicle.fuelType} · {vehicle.transmission}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5 pt-0.5">
+                        {vehicle.supportedModes.map((m) => (
+                          <span
+                            key={m}
+                            className="px-2 py-0.5 rounded bg-elevated text-[11px] font-medium text-ink capitalize"
+                          >
+                            {m}
+                          </span>
+                        ))}
+                        <span className="px-2 py-0.5 rounded bg-canvas border border-line text-[11px] text-ink-secondary">
+                          {vehicle.availableCities
+                            .map((c) => CITIES[c].name)
+                            .join(", ")}
+                        </span>
+                      </div>
+                    </div>
                   </div>
 
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() => openReserveSheet(vehicle)}
-                  >
-                    <CarProfile size={15} />
-                    <span>Reserve</span>
-                  </Button>
-                </div>
-              </motion.article>
-            ))}
-          </AnimatePresence>
-        </motion.div>
-      )}
+                  <div className="p-4 border-t border-line bg-canvas/40 flex items-center justify-between gap-3">
+                    <div>
+                      <span className="font-mono text-base font-semibold text-ink block">
+                        {formatNpr(vehicle.dailyRateNpr)}
+                        <span className="font-sans text-xs font-normal text-ink-muted">
+                          {" "}
+                          / day
+                        </span>
+                      </span>
+                      {vehicle.driverDailyFeeNpr > 0 && (
+                        <span className="text-[11px] text-ink-muted">
+                          +{formatNpr(vehicle.driverDailyFeeNpr)}/day with driver
+                        </span>
+                      )}
+                    </div>
 
-      <DemoNote />
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => openReserveSheet(vehicle)}
+                    >
+                      <CarProfile size={15} />
+                      <span>Reserve</span>
+                    </Button>
+                  </div>
+                </motion.article>
+              ))}
+            </AnimatePresence>
+          </motion.div>
+        )}
+
+        </DirectorySidebarLayout>
 
       {/* Vehicle Reservation Sheet */}
       <BottomSheetModal
@@ -572,8 +629,6 @@ export function RentalsClient() {
                     </FormField>
                   </div>
 
-                  <DemoNote />
-
                   <div className="flex items-center justify-between gap-3 pt-2 border-t border-line">
                     <Button
                       type="button"
@@ -583,7 +638,7 @@ export function RentalsClient() {
                       Back
                     </Button>
                     <Button type="submit">
-                      Save demo rental ({formatNpr(totalRentalNpr)})
+                      Confirm rental ({formatNpr(totalRentalNpr)})
                     </Button>
                   </div>
                 </form>,
@@ -611,8 +666,6 @@ export function RentalsClient() {
                     </div>
                   </div>
 
-                  <DemoNote />
-
                   <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2">
                     <Button variant="outline" type="button" onClick={closeSheet}>
                       Close
@@ -632,6 +685,6 @@ export function RentalsClient() {
           </div>
         )}
       </BottomSheetModal>
-    </div>
+    </>
   );
 }

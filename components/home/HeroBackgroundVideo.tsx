@@ -129,11 +129,11 @@ export function HeroBackgroundVideo() {
         })}
 
         {/* Atmospheric scrim for reliable headline & search-bar contrast */}
-        <div className="absolute inset-0 bg-gradient-to-b from-slate-950/65 via-slate-950/50 to-slate-950/80" />
+        <div className="absolute inset-0 bg-gradient-to-b from-slate-950/55 via-slate-950/35 to-slate-950/72" />
       </div>
 
       {/* Subtle scene indicator & play/pause control */}
-      <div className="absolute bottom-3.5 right-4 sm:bottom-5 sm:right-6 z-20 flex items-center gap-2">
+      <div className="absolute bottom-20 right-4 md:bottom-6 sm:right-6 z-20 flex items-center gap-2">
         <div
           className="hidden sm:flex items-center gap-1.5 rounded-full bg-slate-950/45 border border-white/15 px-2.5 py-1 backdrop-blur-sm"
           aria-label="Background video scene"

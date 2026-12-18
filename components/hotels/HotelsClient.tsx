@@ -4,7 +4,7 @@ import React, { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Faders, MagnifyingGlass, Star } from "@phosphor-icons/react";
+import { MagnifyingGlass, Star } from "@phosphor-icons/react";
 import { AnimatePresence, motion } from "motion/react";
 import { AnimatedNumber } from "@/components/motion-primitives/animated-number";
 import { CITIES, CITY_LIST } from "@/lib/data/cities";
@@ -13,13 +13,27 @@ import { HOTEL_MEDIA } from "@/lib/config/media";
 import { formatNpr } from "@/lib/services/travelService";
 import type { CityId } from "@/lib/types";
 import { useTrip } from "@/components/providers/TripProvider";
+import { DirectorySidebarLayout } from "@/components/catalog/DirectorySidebarLayout";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
 import {
-  BottomSheetModal,
   Button,
   EmptyState,
   FilterChip,
   fieldInputClass,
 } from "@/components/ui/primitives";
+
+const HOTEL_AMENITIES = [
+  "Pool",
+  "Breakfast",
+  "Wi-Fi",
+  "Spa",
+  "Airport Pickup",
+];
+
+const PAGE_SIZE = 12;
 
 export function HotelsClient() {
   const urlParams = useSearchParams();
@@ -41,18 +55,21 @@ export function HotelsClient() {
         : searchQuery.destination || "all";
 
   const [starFilter, setStarFilter] = useState<"all" | 3 | 4 | 5>("all");
+  const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState<number>(25000);
   const [keyword, setKeyword] = useState("");
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [selectedAmenities, setSelectedAmenities] = useState<string[]>([]);
+  const [page, setPage] = useState(1);
 
   const filteredHotels = useMemo(() => {
+    const min = minPrice.trim() ? Number(minPrice) : 0;
     return HOTELS.filter((h) =>
       selectedCity === "all" ? true : h.city === selectedCity
     )
       .filter((h) =>
         starFilter === "all" ? true : h.starCategory === starFilter
       )
-      .filter((h) => h.startingPriceNpr <= maxPrice)
+      .filter((h) => h.startingPriceNpr >= min && h.startingPriceNpr <= maxPrice)
       .filter((h) => {
         if (!keyword.trim()) return true;
         const q = keyword.toLowerCase();
@@ -61,188 +78,219 @@ export function HotelsClient() {
           h.neighborhood.toLowerCase().includes(q) ||
           h.amenities.some((a) => a.toLowerCase().includes(q))
         );
+      })
+      .filter((h) => {
+        if (selectedAmenities.length === 0) return true;
+        const joined = h.amenities.join(" ").toLowerCase();
+        return selectedAmenities.every((am) => joined.includes(am.toLowerCase()));
       });
-  }, [selectedCity, starFilter, maxPrice, keyword]);
+  }, [selectedCity, starFilter, minPrice, maxPrice, keyword, selectedAmenities]);
 
-  return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
-      {/* Direct Heading + Count */}
-      <div className="space-y-4">
-        <div className="flex items-baseline justify-between gap-2">
-          <h1 className="text-xl sm:text-2xl font-semibold text-ink">
-            {selectedCity === "all"
-              ? "Hotels"
-              : `Hotels in ${CITIES[selectedCity].name}`}
-          </h1>
-          <span className="text-xs text-ink-secondary">
-            {filteredHotels.length}{" "}
-            {filteredHotels.length === 1 ? "property" : "properties"}
-          </span>
-        </div>
+  const totalPages = Math.max(1, Math.ceil(filteredHotels.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedHotels = filteredHotels.slice(
+    (safePage - 1) * PAGE_SIZE,
+    safePage * PAGE_SIZE
+  );
 
-        <div className="p-4 rounded-xl border border-line bg-surface grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
-          <div className="lg:col-span-3 flex flex-col gap-1.5">
-            <label
-              htmlFor="htl-city"
-              className="text-xs font-medium text-ink-secondary"
-            >
-              Destination
-            </label>
-            <select
-              id="htl-city"
-              value={selectedCity}
-              onChange={(e) => {
-                const val = e.target.value as CityId | "all";
-                setCityChoice({ key: urlKey, city: val });
-                if (val !== "all") updateSearchQuery({ destination: val });
-              }}
-              className={fieldInputClass}
-            >
-              <option value="all">All destinations</option>
-              {CITY_LIST.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </div>
+  const resetFilters = () => {
+    setCityChoice({ key: urlKey, city: "all" });
+    setStarFilter("all");
+    setMinPrice("");
+    setMaxPrice(25000);
+    setKeyword("");
+    setSelectedAmenities([]);
+    setPage(1);
+  };
 
-          <div className="lg:col-span-2 flex flex-col gap-1.5">
-            <label
-              htmlFor="htl-checkin"
-              className="text-xs font-medium text-ink-secondary"
-            >
-              Check-in
-            </label>
-            <input
-              id="htl-checkin"
-              type="date"
-              value={searchQuery.departureDate}
-              onChange={(e) =>
-                updateSearchQuery({ departureDate: e.target.value })
-              }
-              className={`${fieldInputClass} font-mono`}
-            />
-          </div>
-
-          <div className="lg:col-span-2 flex flex-col gap-1.5">
-            <label
-              htmlFor="htl-checkout"
-              className="text-xs font-medium text-ink-secondary"
-            >
-              Check-out
-            </label>
-            <input
-              id="htl-checkout"
-              type="date"
-              value={searchQuery.returnDate}
-              min={searchQuery.departureDate}
-              onChange={(e) =>
-                updateSearchQuery({ returnDate: e.target.value })
-              }
-              className={`${fieldInputClass} font-mono`}
-            />
-          </div>
-
-          <div className="lg:col-span-2 flex flex-col gap-1.5">
-            <label
-              htmlFor="htl-guests"
-              className="text-xs font-medium text-ink-secondary"
-            >
-              Guests
-            </label>
-            <select
-              id="htl-guests"
-              value={searchQuery.travelers}
-              onChange={(e) =>
-                updateSearchQuery({ travelers: Number(e.target.value) })
-              }
-              className={fieldInputClass}
-            >
-              {[1, 2, 3, 4, 5, 6].map((n) => (
-                <option key={n} value={n}>
-                  {n} {n === 1 ? "guest" : "guests"}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="lg:col-span-3 flex flex-col gap-1.5">
-            <label
-              htmlFor="htl-search"
-              className="text-xs font-medium text-ink-secondary"
-            >
-              Search
-            </label>
-            <div className="relative">
-              <MagnifyingGlass
-                size={15}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted"
-              />
-              <input
-                id="htl-search"
-                type="text"
-                value={keyword}
-                onChange={(e) => setKeyword(e.target.value)}
-                placeholder="Name, area, or amenity"
-                className={`${fieldInputClass} pl-9`}
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Mobile Filter Trigger */}
-        <div className="md:hidden flex justify-end">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setMobileFiltersOpen(true)}
-          >
-            <Faders size={15} />
-            <span>Filters</span>
-          </Button>
-        </div>
-
-        {/* Desktop Filters */}
-        <div className="hidden md:flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-2">
-            {(["all", 5, 4, 3] as const).map((st) => (
-              <FilterChip
-                key={String(st)}
-                active={starFilter === st}
-                onClick={() => setStarFilter(st)}
-              >
-                {st === "all" ? "Any rating" : `${st}-star`}
-              </FilterChip>
-            ))}
-          </div>
-
-          <div className="flex items-center gap-3">
-            <label htmlFor="htl-budget" className="text-ink-secondary">
-              Max per night:{" "}
-              <AnimatedNumber
-                value={maxPrice}
-                format={formatNpr}
-                className="font-mono font-medium text-ink"
-              />
-            </label>
-            <input
-              id="htl-budget"
-              type="range"
-              min={4500}
-              max={25000}
-              step={500}
-              value={maxPrice}
-              onChange={(e) => setMaxPrice(Number(e.target.value))}
-              className="accent-brand cursor-pointer w-32"
-            />
-          </div>
+  const sidebar = (
+    <div className="space-y-4">
+      <div className="space-y-1.5">
+        <Label htmlFor="htl-search">Search</Label>
+        <div className="relative">
+          <MagnifyingGlass
+            size={15}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none"
+          />
+          <Input
+            id="htl-search"
+            value={keyword}
+            onChange={(e) => {
+              setKeyword(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Name, area, or amenity"
+            className="pl-9"
+          />
         </div>
       </div>
 
+      <div className="space-y-1.5">
+        <Label htmlFor="htl-city">City</Label>
+        <select
+          id="htl-city"
+          value={selectedCity}
+          onChange={(e) => {
+            const val = e.target.value as CityId | "all";
+            setCityChoice({ key: urlKey, city: val });
+            if (val !== "all") updateSearchQuery({ destination: val });
+            setPage(1);
+          }}
+          className={fieldInputClass}
+        >
+          <option value="all">All destinations</option>
+          {CITY_LIST.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <div className="space-y-1.5">
+          <Label htmlFor="htl-checkin">Check-in</Label>
+          <input
+            id="htl-checkin"
+            type="date"
+            value={searchQuery.departureDate}
+            onChange={(e) => updateSearchQuery({ departureDate: e.target.value })}
+            className={`${fieldInputClass} font-mono text-xs px-2`}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="htl-checkout">Check-out</Label>
+          <input
+            id="htl-checkout"
+            type="date"
+            value={searchQuery.returnDate}
+            min={searchQuery.departureDate}
+            onChange={(e) => updateSearchQuery({ returnDate: e.target.value })}
+            className={`${fieldInputClass} font-mono text-xs px-2`}
+          />
+        </div>
+      </div>
+
+      <div className="space-y-1.5">
+        <Label>Price Range (NPR / night)</Label>
+        <div className="grid grid-cols-2 gap-2">
+          <Input
+            type="number"
+            min={0}
+            aria-label="Min price"
+            value={minPrice}
+            onChange={(e) => {
+              setMinPrice(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Min"
+          />
+          <Input
+            type="number"
+            min={0}
+            aria-label="Max price"
+            value={maxPrice}
+            onChange={(e) => {
+              setMaxPrice(Number(e.target.value) || 25000);
+              setPage(1);
+            }}
+            placeholder="Max"
+          />
+        </div>
+        <div className="pt-1 flex items-center justify-between text-xs text-ink-muted">
+          <span>Cap:</span>
+          <AnimatedNumber
+            value={maxPrice}
+            format={formatNpr}
+            className="font-mono font-medium text-ink"
+          />
+        </div>
+        <input
+          id="htl-budget"
+          type="range"
+          min={4500}
+          max={25000}
+          step={500}
+          value={maxPrice}
+          onChange={(e) => {
+            setMaxPrice(Number(e.target.value));
+            setPage(1);
+          }}
+          className="accent-brand cursor-pointer w-full"
+        />
+      </div>
+
+      <Separator />
+
+      <div className="space-y-2">
+        <Label>Star Rating</Label>
+        <div className="flex flex-wrap gap-1.5">
+          {(["all", 5, 4, 3] as const).map((st) => (
+            <FilterChip
+              key={String(st)}
+              active={starFilter === st}
+              onClick={() => {
+                setStarFilter(st);
+                setPage(1);
+              }}
+            >
+              {st === "all" ? "Any" : `${st}-star`}
+            </FilterChip>
+          ))}
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <Label>Property Amenities</Label>
+        <div className="space-y-2">
+          {HOTEL_AMENITIES.map((am) => (
+            <label
+              key={am}
+              className="flex items-center gap-2 text-xs text-ink cursor-pointer"
+            >
+              <Checkbox
+                checked={selectedAmenities.includes(am)}
+                onCheckedChange={() => {
+                  setPage(1);
+                  setSelectedAmenities((prev) =>
+                    prev.includes(am)
+                      ? prev.filter((x) => x !== am)
+                      : [...prev, am]
+                  );
+                }}
+              />
+              <span>{am}</span>
+            </label>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <DirectorySidebarLayout
+      title={
+        selectedCity === "all"
+          ? "Hotels & Stays"
+          : `Hotels in ${CITIES[selectedCity].name}`
+      }
+      subtitle="Heritage courtyard inns, lakeside resorts, and alpine lodges across Nepal."
+      sidebar={sidebar}
+      mobileFilterCount={
+        (starFilter !== "all" ? 1 : 0) +
+        (keyword ? 1 : 0) +
+        selectedAmenities.length
+      }
+      onResetFilters={resetFilters}
+      resultCount={filteredHotels.length}
+      pagination={{
+        page: safePage,
+        totalPages,
+        onPageChange: setPage,
+      }}
+    >
       {/* Horizontal Property Listing Rows */}
-      {filteredHotels.length === 0 ? (
+      {paginatedHotels.length === 0 ? (
         <EmptyState
           title="No hotels match these filters."
           action={
@@ -250,12 +298,7 @@ export function HotelsClient() {
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => {
-                setCityChoice({ key: urlKey, city: "all" });
-                setStarFilter("all");
-                setMaxPrice(25000);
-                setKeyword("");
-              }}
+              onClick={resetFilters}
             >
               Clear filters
             </Button>
@@ -264,7 +307,7 @@ export function HotelsClient() {
       ) : (
         <motion.div layout className="space-y-4">
           <AnimatePresence mode="popLayout" initial={false}>
-          {filteredHotels.map((hotel) => {
+          {paginatedHotels.map((hotel) => {
             const heroAlt =
               HOTEL_MEDIA[hotel.id]?.hero.alt ??
               `${hotel.name} in ${CITIES[hotel.city].name}`;
@@ -310,7 +353,7 @@ export function HotelsClient() {
                         <Star
                           size={13}
                           weight="fill"
-                          className="text-amber-500"
+                          className="text-terracotta"
                         />
                         {hotel.guestRating}{" "}
                         <span className="text-ink-muted">
@@ -350,71 +393,6 @@ export function HotelsClient() {
           </AnimatePresence>
         </motion.div>
       )}
-
-      {/* Mobile Filters Sheet */}
-      <BottomSheetModal
-        open={mobileFiltersOpen}
-        onClose={() => setMobileFiltersOpen(false)}
-        title="Filters"
-        footer={
-          <div className="flex items-center justify-between gap-3">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                setStarFilter("all");
-                setMaxPrice(25000);
-              }}
-            >
-              Reset
-            </Button>
-            <Button type="button" onClick={() => setMobileFiltersOpen(false)}>
-              Show {filteredHotels.length}
-            </Button>
-          </div>
-        }
-      >
-        <div className="space-y-5">
-          <div className="space-y-2">
-            <span className="text-xs font-medium text-ink-secondary block">
-              Star rating
-            </span>
-            <div className="flex flex-wrap gap-2">
-              {(["all", 5, 4, 3] as const).map((st) => (
-                <FilterChip
-                  key={String(st)}
-                  active={starFilter === st}
-                  onClick={() => setStarFilter(st)}
-                >
-                  {st === "all" ? "Any" : `${st}-star`}
-                </FilterChip>
-              ))}
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <label
-              htmlFor="mob-htl-budget"
-              className="text-xs font-medium text-ink-secondary block"
-            >
-              Max per night:{" "}
-              <strong className="font-mono text-ink">
-                {formatNpr(maxPrice)}
-              </strong>
-            </label>
-            <input
-              id="mob-htl-budget"
-              type="range"
-              min={4500}
-              max={25000}
-              step={500}
-              value={maxPrice}
-              onChange={(e) => setMaxPrice(Number(e.target.value))}
-              className="w-full accent-brand"
-            />
-          </div>
-        </div>
-      </BottomSheetModal>
-    </div>
+    </DirectorySidebarLayout>
   );
 }

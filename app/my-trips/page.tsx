@@ -4,7 +4,7 @@ import { MyTripsClient } from "@/components/trips/MyTripsClient";
 export const metadata: Metadata = {
   title: "My Trips",
   description:
-    "View your saved Nepal trips, bus and flight demo bookings, hotel reservations, and daily itineraries.",
+    "View your saved Nepal trips, bus and flight bookings, hotel reservations, and daily itineraries.",
   robots: {
     index: false,
     follow: true,

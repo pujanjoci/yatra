@@ -1,6 +1,7 @@
 import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import { RentalsClient } from "@/components/rentals/RentalsClient";
+import { DirectoryViewSkeleton } from "@/components/ui/skeletons";
 
 export const metadata: Metadata = {
   title: "Vehicle Rentals · 4x4 SUVs, EVs & Chauffeured Transfers",
@@ -13,13 +14,7 @@ export const metadata: Metadata = {
 
 export default function RentalsPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 text-sm text-ink-muted">
-          Loading vehicle rentals...
-        </div>
-      }
-    >
+    <Suspense fallback={<DirectoryViewSkeleton />}>
       <RentalsClient />
     </Suspense>
   );

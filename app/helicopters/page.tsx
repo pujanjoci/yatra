@@ -1,6 +1,7 @@
 import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import { HelicoptersClient } from "@/components/helicopters/HelicoptersClient";
+import { DirectoryViewSkeleton } from "@/components/ui/skeletons";
 
 export const metadata: Metadata = {
   title: "Helicopter Tours & Alpine Charters",
@@ -13,13 +14,7 @@ export const metadata: Metadata = {
 
 export default function HelicoptersPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 text-sm text-ink-muted">
-          Loading helicopter charters...
-        </div>
-      }
-    >
+    <Suspense fallback={<DirectoryViewSkeleton />}>
       <HelicoptersClient />
     </Suspense>
   );

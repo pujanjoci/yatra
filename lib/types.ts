@@ -100,7 +100,7 @@ export interface BusBookingRecord {
   primaryPassenger: PassengerDetail;
   passengerCount: number;
   totalPriceNpr: number;
-  status: "Demo booking" | "Sample booking (Demo)" | "Confirmed (Demo)";
+  status: "Confirmed" | "Demo booking" | "Sample booking (Demo)" | "Confirmed (Demo)";
 }
 
 /* ---------------- FLIGHT BOOKING ---------------- */
@@ -139,7 +139,7 @@ export interface FlightBookingRecord {
   contactEmail: string;
   contactPhone: string;
   totalPriceNpr: number;
-  status: "Demo booking" | "Sample booking (Demo)" | "Confirmed (Demo)";
+  status: "Confirmed" | "Demo booking" | "Sample booking (Demo)" | "Confirmed (Demo)";
 }
 
 /* ---------------- HOTEL BOOKING (The Grand Inspired) ---------------- */
@@ -204,7 +204,7 @@ export interface HotelBookingRecord {
   guestPhone: string;
   specialRequests?: string;
   totalPriceNpr: number;
-  status: "Demo booking" | "Sample booking (Demo)" | "Confirmed (Demo)";
+  status: "Confirmed" | "Demo booking" | "Sample booking (Demo)" | "Confirmed (Demo)";
 }
 
 /* ---------------- EXPLORE DESTINATIONS ---------------- */
@@ -336,7 +336,7 @@ export interface HelicopterBookingRecord {
   contactEmail: string;
   contactPhone: string;
   totalPriceNpr: number;
-  status: "Demo booking" | "Confirmed (Demo)";
+  status: "Confirmed" | "Demo booking" | "Confirmed (Demo)";
 }
 
 /* ---------------- VEHICLE RENTALS (Travel-X Inspired) ---------------- */
@@ -384,7 +384,7 @@ export interface VehicleRentalBookingRecord {
   renterEmail: string;
   renterPhone: string;
   totalPriceNpr: number;
-  status: "Demo booking" | "Confirmed (Demo)";
+  status: "Confirmed" | "Demo booking" | "Confirmed (Demo)";
 }
 
 /* ---------------- UNIFIED TRIP DOSSIER ---------------- */

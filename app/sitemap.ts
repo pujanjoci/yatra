@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { SITE_CONFIG } from "@/lib/config/site";
 import { HOTELS } from "@/lib/data/hotels";
+import { HELICOPTER_TOURS } from "@/lib/data/expeditions";
 import { CITY_LIST } from "@/lib/data/cities";
 
 const LAST_MODIFIED = "2026-11-27";
@@ -12,6 +13,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: LAST_MODIFIED,
       changeFrequency: "weekly",
       priority: 1.0,
+    },
+    {
+      url: `${SITE_CONFIG.url}/listings`,
+      lastModified: LAST_MODIFIED,
+      changeFrequency: "daily",
+      priority: 0.9,
     },
     {
       url: `${SITE_CONFIG.url}/travel`,
@@ -43,12 +50,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
       priority: 0.85,
     },
-    {
-      url: `${SITE_CONFIG.url}/planner`,
-      lastModified: LAST_MODIFIED,
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
   ];
 
   const cityExploreRoutes: MetadataRoute.Sitemap = CITY_LIST.map((city) => ({
@@ -65,5 +66,19 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.8,
   }));
 
-  return [...coreRoutes, ...cityExploreRoutes, ...hotelRoutes];
+  const helicopterRoutes: MetadataRoute.Sitemap = HELICOPTER_TOURS.map(
+    (tour) => ({
+      url: `${SITE_CONFIG.url}/helicopters/${tour.slug}`,
+      lastModified: LAST_MODIFIED,
+      changeFrequency: "weekly",
+      priority: 0.8,
+    })
+  );
+
+  return [
+    ...coreRoutes,
+    ...cityExploreRoutes,
+    ...hotelRoutes,
+    ...helicopterRoutes,
+  ];
 }

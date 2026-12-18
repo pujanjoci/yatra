@@ -19,8 +19,8 @@ export default function OpenGraphImage() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "72px",
-          background: "#0b111a",
-          color: "#f8fafc",
+          background: "#0d1210",
+          color: "#f2f0eb",
           fontFamily: "sans-serif",
         }}
       >
@@ -36,16 +36,25 @@ export default function OpenGraphImage() {
               width: "52px",
               height: "52px",
               borderRadius: "12px",
-              background: "#154d8c",
+              background: "#143326",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              fontSize: "26px",
-              fontWeight: 700,
-              color: "#ffffff",
             }}
           >
-            Y
+            <svg
+              width="34"
+              height="34"
+              viewBox="0 0 24 24"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M3 18.5L9.5 8.5L14 14.5L16.8 11L21 18.5H3Z"
+                fill="#f8f7f4"
+              />
+              <circle cx="17.5" cy="6.5" r="2.2" fill="#e07b5c" />
+            </svg>
           </div>
           <span
             style={{
@@ -101,8 +110,8 @@ export default function OpenGraphImage() {
         >
           <span>Intercity Buses & Flights</span>
           <span>Hotels & Rooms</span>
-          <span>Day-by-Day Itineraries</span>
-          <span>Local Transit</span>
+          <span>Helicopter Charters</span>
+          <span>Vehicle Rentals</span>
         </div>
       </div>
     ),

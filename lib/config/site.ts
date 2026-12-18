@@ -7,10 +7,10 @@ export interface CountryRegionConfig {
 }
 
 export const SITE_CONFIG = {
-  name: "Yatra",
-  url: process.env.NEXT_PUBLIC_SITE_URL || "https://yatra-nepal.vercel.app",
+  name: "OnceNepal",
+  url: process.env.NEXT_PUBLIC_SITE_URL || "https://oncenepal.vercel.app",
   description:
-    "Book intercity buses, domestic flights, helicopter tours, hotels, and vehicle rentals across Nepal with a unified daily itinerary planner.",
+    "Book intercity buses, domestic flights, helicopter tours, hotels, and vehicle rentals across Nepal.",
   keywords: [
     "Nepal travel",
     "Nepal bus booking",
@@ -22,8 +22,7 @@ export const SITE_CONFIG = {
     "4x4 rental Nepal",
     "Hotels in Kathmandu",
     "Hotels in Pokhara",
-    "Nepal itinerary planner",
-    "Yatra Nepal",
+    "OnceNepal",
   ],
   author: {
     name: "Pujan Joshi",
@@ -53,10 +52,4 @@ export const SITE_CONFIG = {
       active: false,
     },
   ] satisfies CountryRegionConfig[],
-  demoNote:
-    "Demo data: schedules, availability, and prices are simulated. No payments are processed.",
-  bookingDemoNotice:
-    "Demo booking: saved to your trip for planning. No payment was charged and no live carrier or hotel reservation was created.",
-  transitNote:
-    "Fares and travel times are estimates based on local distance. External links open Pathao or inDrive directly.",
 } as const;

@@ -13,7 +13,6 @@ import { useTrip } from "@/components/providers/TripProvider";
 import {
   BottomSheetModal,
   Button,
-  DemoNote,
   FormField,
   fieldInputClass,
 } from "@/components/ui/primitives";
@@ -89,7 +88,7 @@ export function HotelDetailClient({ hotel }: { hotel: HotelProperty }) {
       guestPhone: guestPhone.trim(),
       specialRequests: specialRequests.trim() || undefined,
       totalPriceNpr: totalPrice,
-      status: "Demo booking",
+      status: "Confirmed",
     };
 
     addHotelBooking(record);
@@ -108,15 +107,12 @@ export function HotelDetailClient({ hotel }: { hotel: HotelProperty }) {
             <div className="flex items-center gap-2 text-ink">
               <CheckCircle size={20} weight="fill" className="text-brand" />
               <h3 className="text-base font-semibold">
-                Demo reservation saved ·{" "}
+                Reservation confirmed ·{" "}
                 <span className="font-mono">
                   {confirmedBooking.confirmationCode}
                 </span>
               </h3>
             </div>
-            <p className="text-xs text-ink-secondary">
-              {SITE_CONFIG.bookingDemoNotice}
-            </p>
           </div>
 
           <div className="rounded-xl border border-line divide-y divide-line text-sm">
@@ -128,7 +124,7 @@ export function HotelDetailClient({ hotel }: { hotel: HotelProperty }) {
               </span>
             </div>
             <div className="p-3 flex justify-between font-semibold text-ink">
-              <span>Total (demo)</span>
+              <span>Total</span>
               <span className="font-mono">
                 {formatNpr(confirmedBooking.totalPriceNpr)}
               </span>
@@ -137,10 +133,10 @@ export function HotelDetailClient({ hotel }: { hotel: HotelProperty }) {
 
           <div className="flex flex-col gap-2">
             <Link
-              href="/planner"
+              href="/explore"
               className="min-h-[44px] px-4 rounded-lg bg-brand hover:bg-brand-hover text-brand-fg text-sm font-medium flex items-center justify-center"
             >
-              Open itinerary
+              Explore places
             </Link>
             <Link
               href="/my-trips"
@@ -274,7 +270,7 @@ export function HotelDetailClient({ hotel }: { hotel: HotelProperty }) {
             />
           </div>
           <div className="p-3 flex justify-between font-semibold text-ink">
-            <span>Total (demo)</span>
+            <span>Total</span>
             <AnimatedNumber
               value={totalPrice}
               format={formatNpr}
@@ -282,8 +278,6 @@ export function HotelDetailClient({ hotel }: { hotel: HotelProperty }) {
             />
           </div>
         </div>
-
-        <DemoNote text={SITE_CONFIG.bookingDemoNotice} />
 
         {formError && (
           <p
@@ -319,11 +313,11 @@ export function HotelDetailClient({ hotel }: { hotel: HotelProperty }) {
       {/* Property Header */}
       <div className="space-y-1">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h1 className="text-xl sm:text-2xl font-semibold text-ink">
+          <h1 className="font-display text-2xl sm:text-3xl font-medium text-ink">
             {hotel.name}
           </h1>
           <span className="inline-flex items-center gap-1 text-sm font-medium text-ink">
-            <Star size={14} weight="fill" className="text-amber-500" />
+            <Star size={14} weight="fill" className="text-terracotta" />
             {hotel.guestRating}{" "}
             <span className="text-xs text-ink-muted">
               ({hotel.reviewCount} reviews)

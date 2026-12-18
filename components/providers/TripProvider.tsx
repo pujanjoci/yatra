@@ -24,12 +24,9 @@ import type {
 } from "@/lib/types";
 import { CITIES } from "@/lib/data/cities";
 import { getPlacesByCity } from "@/lib/data/destinations";
-import {
-  INITIAL_TRIPS,
-  sortItineraryItemsByProximity,
-} from "@/lib/services/travelService";
+import { sortItineraryItemsByProximity } from "@/lib/services/travelService";
 
-const STORAGE_KEY_STATE = "yatra_store_v2";
+const STORAGE_KEY_STATE = "yatra_store_v3";
 
 const DEFAULT_SEARCH: UnifiedSearchQuery = {
   origin: "pokhara",
@@ -40,6 +37,32 @@ const DEFAULT_SEARCH: UnifiedSearchQuery = {
   preference: "balanced",
 };
 
+const EMPTY_DRAFT_TRIP: Trip = {
+  id: "draft-empty",
+  title: "New Nepal Plan",
+  origin: "pokhara",
+  destination: "kathmandu",
+  startDate: DEFAULT_SEARCH.departureDate,
+  endDate: DEFAULT_SEARCH.returnDate,
+  travelers: DEFAULT_SEARCH.travelers,
+  status: "upcoming",
+  coverImage: CITIES.kathmandu.heroImage,
+  busBookings: [],
+  flightBookings: [],
+  hotelBookings: [],
+  helicopterBookings: [],
+  vehicleBookings: [],
+  savedPlaceIds: [],
+  itineraryDays: [
+    {
+      dayNumber: 1,
+      date: DEFAULT_SEARCH.departureDate,
+      title: "Day 1 in Kathmandu",
+      items: [],
+    },
+  ],
+};
+
 interface PersistedState {
   trips: Trip[];
   activeTripId: string;
@@ -48,14 +71,29 @@ interface PersistedState {
 }
 
 const SERVER_SNAPSHOT: PersistedState = {
-  trips: INITIAL_TRIPS,
-  activeTripId: INITIAL_TRIPS[0].id,
+  trips: [],
+  activeTripId: "",
   searchQuery: DEFAULT_SEARCH,
   theme: "light",
 };
 
 let clientCache: PersistedState | null = null;
 const storeListeners = new Set<() => void>();
+
+const THEME_OVERRIDE_KEY = "oncenepal_theme_override";
+
+function resolveTheme(): "light" | "dark" {
+  if (typeof window === "undefined") return "light";
+  try {
+    const override = window.localStorage.getItem(THEME_OVERRIDE_KEY);
+    if (override === "dark" || override === "light") return override;
+  } catch {
+    // Ignore storage access errors
+  }
+  return window.matchMedia("(prefers-color-scheme: dark)").matches
+    ? "dark"
+    : "light";
+}
 
 function readClientStore(): PersistedState {
   if (clientCache) return clientCache;
@@ -64,31 +102,23 @@ function readClientStore(): PersistedState {
     const raw = window.localStorage.getItem(STORAGE_KEY_STATE);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<PersistedState>;
-      if (parsed && Array.isArray(parsed.trips) && parsed.trips.length > 0) {
+      if (parsed && Array.isArray(parsed.trips)) {
         clientCache = {
           trips: parsed.trips.map((t) => ({
             ...t,
             helicopterBookings: t.helicopterBookings ?? [],
             vehicleBookings: t.vehicleBookings ?? [],
           })),
-          activeTripId: parsed.activeTripId || parsed.trips[0].id,
+          activeTripId: parsed.activeTripId || parsed.trips[0]?.id || "",
           searchQuery: parsed.searchQuery || DEFAULT_SEARCH,
-          theme:
-            parsed.theme === "dark" || parsed.theme === "light"
-              ? parsed.theme
-              : window.matchMedia("(prefers-color-scheme: dark)").matches
-                ? "dark"
-                : "light",
+          theme: resolveTheme(),
         };
         return clientCache;
       }
     }
-    const prefersDark = window.matchMedia(
-      "(prefers-color-scheme: dark)"
-    ).matches;
     clientCache = {
       ...SERVER_SNAPSHOT,
-      theme: prefersDark ? "dark" : "light",
+      theme: resolveTheme(),
     };
     return clientCache;
   } catch {
@@ -116,18 +146,28 @@ function writeClientStore(
 function subscribeStore(listener: () => void) {
   storeListeners.add(listener);
   const handleStorage = (e: StorageEvent) => {
-    if (e.key === STORAGE_KEY_STATE) {
+    if (e.key === STORAGE_KEY_STATE || e.key === THEME_OVERRIDE_KEY) {
       clientCache = null;
       listener();
     }
   };
+  const mql =
+    typeof window !== "undefined"
+      ? window.matchMedia("(prefers-color-scheme: dark)")
+      : null;
+  const handleColorScheme = () => {
+    clientCache = null;
+    listener();
+  };
   if (typeof window !== "undefined") {
     window.addEventListener("storage", handleStorage);
+    mql?.addEventListener("change", handleColorScheme);
   }
   return () => {
     storeListeners.delete(listener);
     if (typeof window !== "undefined") {
       window.removeEventListener("storage", handleStorage);
+      mql?.removeEventListener("change", handleColorScheme);
     }
   };
 }
@@ -257,10 +297,20 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
   }, [toastMessage]);
 
   const toggleTheme = useCallback(() => {
-    writeClientStore((prev) => ({
-      ...prev,
-      theme: prev.theme === "light" ? "dark" : "light",
-    }));
+    writeClientStore((prev) => {
+      const nextTheme = prev.theme === "light" ? "dark" : "light";
+      if (typeof window !== "undefined") {
+        try {
+          window.localStorage.setItem(THEME_OVERRIDE_KEY, nextTheme);
+        } catch {
+          // Ignore storage quota errors
+        }
+      }
+      return {
+        ...prev,
+        theme: nextTheme,
+      };
+    });
   }, []);
 
   const updateSearchQuery = useCallback(
@@ -274,7 +324,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
   );
 
   const activeTrip = useMemo(() => {
-    return trips.find((t) => t.id === activeTripId) ?? trips[0];
+    return trips.find((t) => t.id === activeTripId) ?? trips[0] ?? EMPTY_DRAFT_TRIP;
   }, [trips, activeTripId]);
 
   const setActiveTripId = useCallback((id: string) => {
@@ -322,7 +372,12 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
 
   const ensureTripForCity = useCallback(
     (city: CityId): Trip => {
-      if (activeTrip.destination === city && activeTrip.status === "upcoming") {
+      if (
+        trips.length > 0 &&
+        activeTrip.id !== EMPTY_DRAFT_TRIP.id &&
+        activeTrip.destination === city &&
+        activeTrip.status === "upcoming"
+      ) {
         return activeTrip;
       }
       const matchingUpcoming = trips.find(
@@ -672,11 +727,15 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
 
   const toggleSavedPlace = useCallback(
     (placeId: string, city?: CityId) => {
+      const targetTrip =
+        trips.length > 0
+          ? activeTrip
+          : ensureTripForCity(city ?? searchQuery.destination);
       let added = false;
       writeClientStore((prev) => ({
         ...prev,
         trips: prev.trips.map((trip) => {
-          if (trip.id !== prev.activeTripId) return trip;
+          if (trip.id !== targetTrip.id) return trip;
           const exists = trip.savedPlaceIds.includes(placeId);
           added = !exists;
           return {
@@ -693,7 +752,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
           : "Removed from saved places"
       );
     },
-    [showToast]
+    [trips.length, activeTrip, ensureTripForCity, searchQuery.destination, showToast]
   );
 
   const addPlaceToItinerary = useCallback(
@@ -763,11 +822,15 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
         notes: string;
       }
     ) => {
-      const cityCoords = CITIES[activeTrip.destination].coordinates;
+      const targetTrip =
+        trips.length > 0
+          ? activeTrip
+          : ensureTripForCity(searchQuery.destination);
+      const cityCoords = CITIES[targetTrip.destination].coordinates;
       const customItem: ItineraryItem = {
         id: `iti-custom-${Date.now()}`,
         title: input.title,
-        neighborhood: input.neighborhood || CITIES[activeTrip.destination].name,
+        neighborhood: input.neighborhood || CITIES[targetTrip.destination].name,
         category: "Custom activity",
         startTime: input.startTime || "11:00",
         durationMinutes: input.durationMinutes || 60,
@@ -781,7 +844,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
       writeClientStore((prev) => ({
         ...prev,
         trips: prev.trips.map((trip) =>
-          trip.id !== activeTrip.id
+          trip.id !== targetTrip.id
             ? trip
             : {
                 ...trip,
@@ -795,7 +858,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
       }));
       showToast(`Added "${input.title}" to Day ${dayNumber}`);
     },
-    [activeTrip, showToast]
+    [trips.length, activeTrip, ensureTripForCity, searchQuery.destination, showToast]
   );
 
   const updateItineraryItem = useCallback(
@@ -938,10 +1001,14 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
   );
 
   const addItineraryDay = useCallback(() => {
+    const targetTrip =
+      trips.length > 0
+        ? activeTrip
+        : ensureTripForCity(searchQuery.destination);
     writeClientStore((prev) => ({
       ...prev,
       trips: prev.trips.map((trip) => {
-        if (trip.id !== activeTrip.id) return trip;
+        if (trip.id !== targetTrip.id) return trip;
         const nextNum = trip.itineraryDays.length + 1;
         return {
           ...trip,
@@ -959,7 +1026,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
       }),
     }));
     showToast("Added another day to your itinerary");
-  }, [activeTrip.id, showToast]);
+  }, [trips.length, activeTrip, ensureTripForCity, searchQuery.destination, showToast]);
 
   const optimizeDayByProximity = useCallback(
     (dayNumber: number) => {
@@ -990,7 +1057,11 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
 
   const applySmartItineraryPreset = useCallback(
     (preset: "cultural" | "relaxed" | "highlights") => {
-      const places = getPlacesByCity(activeTrip.destination);
+      const targetTrip =
+        trips.length > 0
+          ? activeTrip
+          : ensureTripForCity(searchQuery.destination);
+      const places = getPlacesByCity(targetTrip.destination);
       if (places.length === 0) return;
 
       const filtered =
@@ -1018,7 +1089,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
       writeClientStore((prev) => ({
         ...prev,
         trips: prev.trips.map((trip) => {
-          if (trip.id !== activeTrip.id) return trip;
+          if (trip.id !== targetTrip.id) return trip;
           const dayCount = Math.max(1, trip.itineraryDays.length);
           const perDay = preset === "relaxed" ? 2 : 3;
           const updatedDays: ItineraryDay[] = trip.itineraryDays.map(
@@ -1060,17 +1131,17 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
       }));
       showToast(`Populated ${preset} itinerary template`);
     },
-    [activeTrip.destination, activeTrip.id, showToast]
+    [trips.length, activeTrip, ensureTripForCity, searchQuery.destination, showToast]
   );
 
   const resetDemoData = useCallback(() => {
     writeClientStore((prev) => ({
-      trips: INITIAL_TRIPS,
-      activeTripId: INITIAL_TRIPS[0].id,
+      trips: [],
+      activeTripId: "",
       searchQuery: DEFAULT_SEARCH,
       theme: prev.theme,
     }));
-    showToast("Restored sample Nepal trip data");
+    showToast("Cleared all saved trips");
   }, [showToast]);
 
   const value = useMemo<TripContextValue>(

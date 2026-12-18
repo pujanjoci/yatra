@@ -1,78 +1,74 @@
 @import "tailwindcss";
 
 :root {
-  /* Blended Yatra Commercial + Travel-X Alpine Architectural Palette */
-  --bg-canvas: #fafaf8;
-  --bg-band: #f4f4f1;
+  /* Yatra Editorial Nepal Palette: Forest Green, Warm Natural White, Stone & Himalayan Terracotta */
+  --bg-canvas: #f8f7f4;
+  --bg-band: #f0eee9;
   --bg-surface: #ffffff;
-  --bg-elevated: #f1f2ef;
-  --bg-subtle: #e5e7e2;
+  --bg-elevated: #ece9e2;
+  --bg-subtle: #e2dfd7;
 
-  --text-primary: #111916;
-  --text-secondary: #4e5954;
-  --text-muted: #76817c;
+  --text-primary: #191d1b;
+  --text-secondary: #4e5652;
+  --text-muted: #6c7570;
 
-  --border-subtle: #e7e8e3;
-  --border-strong: #cfd2cc;
+  --border-subtle: #e5e2da;
+  --border-strong: #cbc6bc;
 
-  /* Deep Alpine Pine primary action (Travel-X inspired) + Himalayan Blue secondary (Yatra) */
-  --accent: #10241d;
-  --accent-hover: #1b382d;
-  --accent-soft: #ecf3f0;
+  /* Deep Forest Green primary + Himalayan Terracotta restrained accent */
+  --accent: #143326;
+  --accent-hover: #1d4736;
+  --accent-soft: #eaf1ed;
   --accent-foreground: #ffffff;
-  --accent-blue: #154d8c;
+
+  --accent-terracotta: #b85437;
+  --accent-terracotta-soft: #f7ece8;
 
   --status-success: #15803d;
   --status-success-bg: #dcfce7;
 
-  /* Consistent Radius Scale */
+  /* Consistent Radius Scale: 8px controls, 12px surfaces */
   --radius-control: 0.5rem;
   --radius-surface: 0.75rem;
 
-  /* Spacing Scale */
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-6: 1.5rem;
-  --space-8: 2rem;
-
   /* Type Scale */
-  --text-page-title: 1.75rem;
-  --text-section-title: 1.25rem;
+  --text-page-title: 1.875rem;
+  --text-section-title: 1.375rem;
   --text-body: 0.9375rem;
   --text-caption: 0.75rem;
 
-  /* Shadows reserved for floating hero search & overlays */
-  --shadow-float: 0 22px 52px -18px rgb(16 36 29 / 0.14), 0 4px 14px -4px rgb(16 36 29 / 0.06);
-  --shadow-overlay: 0 20px 40px -12px rgb(15 23 42 / 0.22), 0 4px 12px -2px rgb(15 23 42 / 0.08);
+  /* Tinted shadows reserved strictly for floating search & overlays */
+  --shadow-float: 0 24px 56px -18px rgb(20 51 38 / 0.18), 0 4px 16px -4px rgb(20 51 38 / 0.08);
+  --shadow-overlay: 0 20px 44px -12px rgb(20 35 28 / 0.24), 0 4px 12px -2px rgb(20 35 28 / 0.08);
 }
 
 .dark {
-  --bg-canvas: #0b1012;
-  --bg-band: #0f1619;
-  --bg-surface: #131c20;
-  --bg-elevated: #1b272c;
-  --bg-subtle: #243339;
+  --bg-canvas: #0d1210;
+  --bg-band: #121916;
+  --bg-surface: #17201c;
+  --bg-elevated: #1f2b26;
+  --bg-subtle: #283630;
 
-  --text-primary: #f1f5f3;
-  --text-secondary: #9ba8a3;
-  --text-muted: #6e7d77;
+  --text-primary: #f2f0eb;
+  --text-secondary: #a4afa9;
+  --text-muted: #78857e;
 
-  --border-subtle: #1f2e33;
-  --border-strong: #31444b;
+  --border-subtle: #23302b;
+  --border-strong: #354740;
 
-  --accent: #dceee7;
-  --accent-hover: #eff8f4;
-  --accent-soft: #172d26;
-  --accent-foreground: #0b1612;
-  --accent-blue: #5ea3f2;
+  --accent: #cde6d9;
+  --accent-hover: #e3f3eb;
+  --accent-soft: #1a3027;
+  --accent-foreground: #0d1813;
+
+  --accent-terracotta: #e07b5c;
+  --accent-terracotta-soft: #2e1b15;
 
   --status-success: #4ade80;
   --status-success-bg: #132f20;
 
-  --shadow-float: 0 24px 56px -14px rgb(0 0 0 / 0.6);
-  --shadow-overlay: 0 24px 48px -12px rgb(0 0 0 / 0.65);
+  --shadow-float: 0 24px 56px -14px rgb(0 0 0 / 0.62);
+  --shadow-overlay: 0 24px 48px -12px rgb(0 0 0 / 0.68);
 }
 
 @theme inline {
@@ -90,27 +86,33 @@
   --color-brand-hover: var(--accent-hover);
   --color-brand-soft: var(--accent-soft);
   --color-brand-fg: var(--accent-foreground);
-  --color-alpine-blue: var(--accent-blue);
-  --font-display: var(--font-outfit);
-  --font-sans: var(--font-dm-sans);
+  --color-terracotta: var(--accent-terracotta);
+  --color-terracotta-soft: var(--accent-terracotta-soft);
+  --font-display: var(--font-newsreader);
+  --font-sans: var(--font-plus-jakarta);
   --font-mono: var(--font-jetbrains-mono);
 }
 
+html,
 body {
   background-color: var(--bg-canvas);
   color: var(--text-primary);
-  font-family: var(--font-dm-sans), system-ui, -apple-system, sans-serif;
+  font-family: var(--font-plus-jakarta), system-ui, -apple-system, sans-serif;
   font-size: var(--text-body);
-  line-height: 1.55;
-  overflow-x: hidden;
+  line-height: 1.58;
+  overflow-x: clip;
 }
 
 h1,
 h2,
-h3,
 .font-display {
-  font-family: var(--font-outfit), var(--font-dm-sans), system-ui, sans-serif;
+  font-family: var(--font-newsreader), Georgia, serif;
+  font-optical-sizing: auto;
   letter-spacing: -0.02em;
+}
+
+h3 {
+  letter-spacing: -0.012em;
 }
 
 .font-mono {

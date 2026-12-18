@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AirplaneInFlight,
@@ -22,33 +21,14 @@ import { useTrip } from "@/components/providers/TripProvider";
 
 export type SearchMode = "helicopter" | "bus" | "flight" | "hotel" | "rental";
 
-const TRENDING_LINKS = [
-  {
-    label: "EVEREST FLYOVER",
-    href: "/helicopters?tour=everest-base-camp-kala-patthar",
-  },
-  {
-    label: "POKHARA TO KATHMANDU",
-    href: "/travel?origin=pokhara&destination=kathmandu&mode=bus",
-  },
-  {
-    label: "ANNAPURNA DAWN",
-    href: "/helicopters?tour=annapurna-base-camp-dawn",
-  },
-  {
-    label: "MUSTANG 4X4",
-    href: "/rentals?city=mustang",
-  },
-  {
-    label: "KATHMANDU STAYS",
-    href: "/hotels?city=kathmandu",
-  },
-];
-
 export function UnifiedSearchBar({
   defaultMode = "bus",
+  embedded = false,
+  onSearchSubmit,
 }: {
   defaultMode?: SearchMode;
+  embedded?: boolean;
+  onSearchSubmit?: () => void;
 }) {
   const router = useRouter();
   const { searchQuery, updateSearchQuery, ensureTripForCity } = useTrip();
@@ -91,6 +71,7 @@ export function UnifiedSearchBar({
         ensureTripForCity(heliHub);
       }
       router.push(`/helicopters?${params.toString()}`);
+      onSearchSubmit?.();
       return;
     }
 
@@ -103,6 +84,7 @@ export function UnifiedSearchBar({
         returnDate: searchQuery.returnDate,
       });
       router.push(`/rentals?${params.toString()}`);
+      onSearchSubmit?.();
       return;
     }
 
@@ -111,6 +93,7 @@ export function UnifiedSearchBar({
       router.push(
         `/hotels?city=${searchQuery.destination}&checkIn=${searchQuery.departureDate}&checkOut=${searchQuery.returnDate}&guests=${searchQuery.travelers}`
       );
+      onSearchSubmit?.();
       return;
     }
 
@@ -129,6 +112,7 @@ export function UnifiedSearchBar({
       mode,
     });
     router.push(`/travel?${params.toString()}`);
+    onSearchSubmit?.();
   };
 
   const tabs: { id: SearchMode; label: string; icon: React.ElementType }[] = [
@@ -151,13 +135,19 @@ export function UnifiedSearchBar({
             : "Search buses";
 
   return (
-    <div className="rounded-2xl border border-line bg-surface p-4 sm:p-6 shadow-float">
-      {/* Centered Architectural Pill Mode Tabs */}
+    <div
+      className={
+        embedded
+          ? "space-y-1"
+          : "rounded-2xl border border-line bg-surface p-4 sm:p-6 shadow-float"
+      }
+    >
+      {/* Booking Category Mode Tabs */}
       <div className="flex items-center justify-center pb-4">
         <div
           role="tablist"
           aria-label="Booking type"
-          className="inline-flex items-center gap-1 p-1 rounded-full border border-line bg-elevated/80 overflow-x-auto no-scrollbar max-w-full"
+          className="inline-flex items-center gap-1 p-1 rounded-full border border-line bg-elevated/85 overflow-x-auto no-scrollbar max-w-full"
         >
           <AnimatedBackground
             value={mode}
@@ -177,14 +167,15 @@ export function UnifiedSearchBar({
                   type="button"
                   role="tab"
                   aria-selected={selected}
-                  className={`min-h-[36px] px-3.5 rounded-full text-[11px] font-semibold uppercase tracking-wider inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
-                    selected ? "text-ink" : "text-ink-muted hover:text-ink"
-                  }`}
+                  className={`min-h-[36px] px-3.5 rounded-full text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${selected
+                    ? "text-ink font-semibold"
+                    : "text-ink-secondary hover:text-ink"
+                    }`}
                 >
                   <Icon
-                    size={14}
+                    size={15}
                     weight={selected ? "fill" : "regular"}
-                    className={selected ? "text-brand" : ""}
+                    className={selected ? "text-terracotta" : ""}
                   />
                   <span>{tab.label}</span>
                 </button>
@@ -205,419 +196,419 @@ export function UnifiedSearchBar({
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.16, ease: [0.32, 0.72, 0, 1] }}
             >
-          {(mode === "bus" || mode === "flight") && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1fr_auto_1fr_155px_135px_auto] gap-2 lg:gap-0 items-center">
-              <div className="px-3 py-1.5 flex flex-col">
-                <label
-                  htmlFor="search-origin"
-                  className="text-[10px] font-mono uppercase tracking-wider text-ink-muted"
-                >
-                  Origin
-                </label>
-                <select
-                  id="search-origin"
-                  value={searchQuery.origin}
-                  onChange={(e) => {
-                    setErrorMsg(null);
-                    updateSearchQuery({ origin: e.target.value as CityId });
-                  }}
-                  className="w-full h-7 bg-transparent text-sm font-medium text-ink focus:outline-none cursor-pointer"
-                >
-                  {CITY_LIST.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {(mode === "bus" || mode === "flight") && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1fr_auto_1fr_155px_135px_auto] gap-2 lg:gap-0 items-center">
+                  <div className="px-3 py-1.5 flex flex-col">
+                    <label
+                      htmlFor="search-origin"
+                      className="text-[11px] font-medium text-ink-secondary"
+                    >
+                      Origin
+                    </label>
+                    <select
+                      id="search-origin"
+                      value={searchQuery.origin}
+                      onChange={(e) => {
+                        setErrorMsg(null);
+                        updateSearchQuery({ origin: e.target.value as CityId });
+                      }}
+                      className="w-full h-7 bg-transparent text-sm font-medium text-ink focus:outline-none cursor-pointer"
+                    >
+                      {CITY_LIST.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-              <div className="hidden lg:flex items-center px-1">
-                <button
-                  type="button"
-                  onClick={handleSwapCities}
-                  aria-label="Swap origin and destination"
-                  className="w-8 h-8 rounded-full border border-line bg-elevated/70 hover:bg-elevated hover:border-line-strong flex items-center justify-center text-ink-secondary hover:text-ink transition-colors cursor-pointer"
-                >
-                  <motion.span
-                    animate={{ rotate: swapCount * 180 }}
-                    transition={{ type: "spring", stiffness: 360, damping: 24 }}
-                    className="inline-flex items-center justify-center"
-                  >
-                    <ArrowsLeftRight size={13} />
-                  </motion.span>
-                </button>
-              </div>
+                  <div className="hidden lg:flex items-center px-1">
+                    <button
+                      type="button"
+                      onClick={handleSwapCities}
+                      aria-label="Swap origin and destination"
+                      className="w-8 h-8 rounded-full border border-line bg-elevated/70 hover:bg-elevated hover:border-line-strong flex items-center justify-center text-ink-secondary hover:text-ink transition-colors cursor-pointer"
+                    >
+                      <motion.span
+                        animate={{ rotate: swapCount * 180 }}
+                        transition={{ type: "spring", stiffness: 360, damping: 24 }}
+                        className="inline-flex items-center justify-center"
+                      >
+                        <ArrowsLeftRight size={13} />
+                      </motion.span>
+                    </button>
+                  </div>
 
-              <div className="px-3 py-1.5 flex flex-col sm:border-l border-line">
-                <div className="flex items-center justify-between">
-                  <label
-                    htmlFor="search-destination"
-                    className="text-[10px] font-mono uppercase tracking-wider text-ink-muted"
-                  >
-                    Destination
-                  </label>
-                  <button
-                    type="button"
-                    onClick={handleSwapCities}
-                    className="lg:hidden text-[10px] font-medium text-ink-secondary hover:text-ink inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    <ArrowsLeftRight size={11} />
-                    <span>Swap</span>
-                  </button>
+                  <div className="px-3 py-1.5 flex flex-col sm:border-l border-line">
+                    <div className="flex items-center justify-between">
+                      <label
+                        htmlFor="search-destination"
+                        className="text-[11px] font-medium text-ink-secondary"
+                      >
+                        Destination
+                      </label>
+                      <button
+                        type="button"
+                        onClick={handleSwapCities}
+                        className="lg:hidden text-[10px] font-medium text-ink-secondary hover:text-ink inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <ArrowsLeftRight size={11} />
+                        <span>Swap</span>
+                      </button>
+                    </div>
+                    <select
+                      id="search-destination"
+                      value={searchQuery.destination}
+                      onChange={(e) => {
+                        setErrorMsg(null);
+                        updateSearchQuery({
+                          destination: e.target.value as CityId,
+                        });
+                      }}
+                      className="w-full h-7 bg-transparent text-sm font-medium text-ink focus:outline-none cursor-pointer"
+                    >
+                      {CITY_LIST.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="px-3 py-1.5 flex flex-col lg:border-l border-line">
+                    <label
+                      htmlFor="search-departure"
+                      className="text-[11px] font-medium text-ink-secondary"
+                    >
+                      Departure
+                    </label>
+                    <input
+                      id="search-departure"
+                      type="date"
+                      value={searchQuery.departureDate}
+                      onChange={(e) =>
+                        updateSearchQuery({ departureDate: e.target.value })
+                      }
+                      className="w-full h-7 bg-transparent font-mono text-xs sm:text-sm font-medium text-ink focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="px-3 py-1.5 flex flex-col sm:border-l border-line">
+                    <span className="text-[11px] font-medium text-ink-secondary">
+                      Travelers
+                    </span>
+                    <div className="h-7 flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => adjustTravelers(-1)}
+                        disabled={searchQuery.travelers <= 1}
+                        aria-label="Decrease travelers"
+                        className="w-6 h-6 rounded-md border border-line bg-elevated/60 hover:border-brand disabled:opacity-35 flex items-center justify-center text-ink transition-colors cursor-pointer"
+                      >
+                        <Minus size={11} weight="bold" />
+                      </button>
+                      <span className="text-sm font-medium text-ink font-mono tabular-nums">
+                        {searchQuery.travelers}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => adjustTravelers(1)}
+                        disabled={searchQuery.travelers >= 6}
+                        aria-label="Increase travelers"
+                        className="w-6 h-6 rounded-md border border-line bg-elevated/60 hover:border-brand disabled:opacity-35 flex items-center justify-center text-ink transition-colors cursor-pointer"
+                      >
+                        <Plus size={11} weight="bold" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="sm:col-span-2 lg:col-span-1 lg:pl-2">
+                    <button
+                      type="submit"
+                      className="w-full min-h-[48px] px-5 rounded-lg bg-brand hover:bg-brand-hover active:scale-[0.98] text-brand-fg text-sm font-medium inline-flex items-center justify-center gap-2 whitespace-nowrap transition-[color,background-color,transform] duration-150 cursor-pointer"
+                    >
+                      <span>{ctaLabel}</span>
+                      <ArrowRight size={14} weight="bold" />
+                    </button>
+                  </div>
                 </div>
-                <select
-                  id="search-destination"
-                  value={searchQuery.destination}
-                  onChange={(e) => {
-                    setErrorMsg(null);
-                    updateSearchQuery({
-                      destination: e.target.value as CityId,
-                    });
-                  }}
-                  className="w-full h-7 bg-transparent text-sm font-medium text-ink focus:outline-none cursor-pointer"
-                >
-                  {CITY_LIST.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              )}
 
-              <div className="px-3 py-1.5 flex flex-col lg:border-l border-line">
-                <label
-                  htmlFor="search-departure"
-                  className="text-[10px] font-mono uppercase tracking-wider text-ink-muted"
-                >
-                  Departure
-                </label>
-                <input
-                  id="search-departure"
-                  type="date"
-                  value={searchQuery.departureDate}
-                  onChange={(e) =>
-                    updateSearchQuery({ departureDate: e.target.value })
-                  }
-                  className="w-full h-7 bg-transparent font-mono text-xs sm:text-sm font-medium text-ink focus:outline-none"
-                />
-              </div>
+              {mode === "helicopter" && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.2fr_165px_1fr_auto] gap-2 lg:gap-0 items-center">
+                  <div className="px-3 py-1.5 flex flex-col">
+                    <label
+                      htmlFor="search-heli-hub"
+                      className="text-[11px] font-medium text-ink-secondary"
+                    >
+                      Departure / Region
+                    </label>
+                    <select
+                      id="search-heli-hub"
+                      value={heliHub}
+                      onChange={(e) =>
+                        setHeliHub(
+                          e.target.value as "all" | "kathmandu" | "pokhara"
+                        )
+                      }
+                      className="w-full h-7 bg-transparent text-sm font-medium text-ink focus:outline-none cursor-pointer"
+                    >
+                      <option value="all">Khumbu, Annapurna, Mustang</option>
+                      <option value="kathmandu">From Kathmandu (Everest & Langtang)</option>
+                      <option value="pokhara">From Pokhara (Annapurna & Mustang)</option>
+                    </select>
+                  </div>
 
-              <div className="px-3 py-1.5 flex flex-col sm:border-l border-line">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-ink-muted">
-                  Travelers
-                </span>
-                <div className="h-7 flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => adjustTravelers(-1)}
-                    disabled={searchQuery.travelers <= 1}
-                    aria-label="Decrease travelers"
-                    className="w-6 h-6 rounded-md border border-line bg-elevated/60 hover:border-brand disabled:opacity-35 flex items-center justify-center text-ink transition-colors cursor-pointer"
-                  >
-                    <Minus size={11} weight="bold" />
-                  </button>
-                  <span className="text-sm font-medium text-ink font-mono tabular-nums">
-                    {searchQuery.travelers}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => adjustTravelers(1)}
-                    disabled={searchQuery.travelers >= 6}
-                    aria-label="Increase travelers"
-                    className="w-6 h-6 rounded-md border border-line bg-elevated/60 hover:border-brand disabled:opacity-35 flex items-center justify-center text-ink transition-colors cursor-pointer"
-                  >
-                    <Plus size={11} weight="bold" />
-                  </button>
+                  <div className="px-3 py-1.5 flex flex-col sm:border-l border-line">
+                    <label
+                      htmlFor="search-heli-date"
+                      className="text-[11px] font-medium text-ink-secondary"
+                    >
+                      Flight date
+                    </label>
+                    <input
+                      id="search-heli-date"
+                      type="date"
+                      value={searchQuery.departureDate}
+                      onChange={(e) =>
+                        updateSearchQuery({ departureDate: e.target.value })
+                      }
+                      className="w-full h-7 bg-transparent font-mono text-xs sm:text-sm font-medium text-ink focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="px-3 py-1.5 flex flex-col lg:border-l border-line">
+                    <label
+                      htmlFor="search-heli-class"
+                      className="text-[11px] font-medium text-ink-secondary"
+                    >
+                      Class & seating
+                    </label>
+                    <select
+                      id="search-heli-class"
+                      value={heliCharterMode}
+                      onChange={(e) =>
+                        setHeliCharterMode(e.target.value as "sharing" | "private")
+                      }
+                      className="w-full h-7 bg-transparent text-sm font-medium text-ink focus:outline-none cursor-pointer"
+                    >
+                      <option value="sharing">Seat-sharing charter</option>
+                      <option value="private">Private helicopter (up to 5)</option>
+                    </select>
+                  </div>
+
+                  <div className="sm:col-span-2 lg:col-span-1 lg:pl-2">
+                    <button
+                      type="submit"
+                      className="w-full min-h-[48px] px-6 rounded-lg bg-brand hover:bg-brand-hover active:scale-[0.98] text-brand-fg text-sm font-medium inline-flex items-center justify-center gap-2 whitespace-nowrap transition-[color,background-color,transform] duration-150 cursor-pointer"
+                    >
+                      <span>{ctaLabel}</span>
+                      <ArrowRight size={14} weight="bold" />
+                    </button>
+                  </div>
                 </div>
-              </div>
+              )}
 
-              <div className="sm:col-span-2 lg:col-span-1 lg:pl-2">
-                <button
-                  type="submit"
-                  className="w-full min-h-[48px] px-5 rounded-lg bg-brand hover:bg-brand-hover text-brand-fg text-xs font-semibold uppercase tracking-wider inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                >
-                  <span>{ctaLabel}</span>
-                  <ArrowRight size={14} weight="bold" />
-                </button>
-              </div>
-            </div>
-          )}
+              {mode === "hotel" && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.3fr_155px_155px_130px_auto] gap-2 lg:gap-0 items-center">
+                  <div className="px-3 py-1.5 flex flex-col">
+                    <label
+                      htmlFor="search-hotel-city"
+                      className="text-[11px] font-medium text-ink-secondary"
+                    >
+                      Destination / Region
+                    </label>
+                    <select
+                      id="search-hotel-city"
+                      value={searchQuery.destination}
+                      onChange={(e) =>
+                        updateSearchQuery({
+                          destination: e.target.value as CityId,
+                        })
+                      }
+                      className="w-full h-7 bg-transparent text-sm font-medium text-ink focus:outline-none cursor-pointer"
+                    >
+                      {CITY_LIST.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-          {mode === "helicopter" && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.2fr_165px_1fr_auto] gap-2 lg:gap-0 items-center">
-              <div className="px-3 py-1.5 flex flex-col">
-                <label
-                  htmlFor="search-heli-hub"
-                  className="text-[10px] font-mono uppercase tracking-wider text-ink-muted"
-                >
-                  Departure / Region
-                </label>
-                <select
-                  id="search-heli-hub"
-                  value={heliHub}
-                  onChange={(e) =>
-                    setHeliHub(
-                      e.target.value as "all" | "kathmandu" | "pokhara"
-                    )
-                  }
-                  className="w-full h-7 bg-transparent text-sm font-medium text-ink focus:outline-none cursor-pointer"
-                >
-                  <option value="all">Khumbu, Annapurna, Mustang</option>
-                  <option value="kathmandu">From Kathmandu (Everest & Langtang)</option>
-                  <option value="pokhara">From Pokhara (Annapurna & Mustang)</option>
-                </select>
-              </div>
+                  <div className="px-3 py-1.5 flex flex-col sm:border-l border-line">
+                    <label
+                      htmlFor="search-checkin"
+                      className="text-[11px] font-medium text-ink-secondary"
+                    >
+                      Check-in
+                    </label>
+                    <input
+                      id="search-checkin"
+                      type="date"
+                      value={searchQuery.departureDate}
+                      onChange={(e) =>
+                        updateSearchQuery({ departureDate: e.target.value })
+                      }
+                      className="w-full h-7 bg-transparent font-mono text-xs sm:text-sm font-medium text-ink focus:outline-none"
+                    />
+                  </div>
 
-              <div className="px-3 py-1.5 flex flex-col sm:border-l border-line">
-                <label
-                  htmlFor="search-heli-date"
-                  className="text-[10px] font-mono uppercase tracking-wider text-ink-muted"
-                >
-                  Flight date
-                </label>
-                <input
-                  id="search-heli-date"
-                  type="date"
-                  value={searchQuery.departureDate}
-                  onChange={(e) =>
-                    updateSearchQuery({ departureDate: e.target.value })
-                  }
-                  className="w-full h-7 bg-transparent font-mono text-xs sm:text-sm font-medium text-ink focus:outline-none"
-                />
-              </div>
+                  <div className="px-3 py-1.5 flex flex-col lg:border-l border-line">
+                    <label
+                      htmlFor="search-checkout"
+                      className="text-[11px] font-medium text-ink-secondary"
+                    >
+                      Check-out
+                    </label>
+                    <input
+                      id="search-checkout"
+                      type="date"
+                      value={searchQuery.returnDate}
+                      min={searchQuery.departureDate}
+                      onChange={(e) =>
+                        updateSearchQuery({ returnDate: e.target.value })
+                      }
+                      className="w-full h-7 bg-transparent font-mono text-xs sm:text-sm font-medium text-ink focus:outline-none"
+                    />
+                  </div>
 
-              <div className="px-3 py-1.5 flex flex-col lg:border-l border-line">
-                <label
-                  htmlFor="search-heli-class"
-                  className="text-[10px] font-mono uppercase tracking-wider text-ink-muted"
-                >
-                  Class & seating
-                </label>
-                <select
-                  id="search-heli-class"
-                  value={heliCharterMode}
-                  onChange={(e) =>
-                    setHeliCharterMode(e.target.value as "sharing" | "private")
-                  }
-                  className="w-full h-7 bg-transparent text-sm font-medium text-ink focus:outline-none cursor-pointer"
-                >
-                  <option value="sharing">Seat-sharing charter</option>
-                  <option value="private">Private helicopter (up to 5)</option>
-                </select>
-              </div>
+                  <div className="px-3 py-1.5 flex flex-col sm:border-l border-line">
+                    <span className="text-[11px] font-medium text-ink-secondary">
+                      Guests
+                    </span>
+                    <div className="h-7 flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => adjustTravelers(-1)}
+                        disabled={searchQuery.travelers <= 1}
+                        aria-label="Decrease guests"
+                        className="w-6 h-6 rounded-md border border-line bg-elevated/60 hover:border-brand disabled:opacity-35 flex items-center justify-center text-ink transition-colors cursor-pointer"
+                      >
+                        <Minus size={11} weight="bold" />
+                      </button>
+                      <span className="text-sm font-medium text-ink font-mono tabular-nums">
+                        {searchQuery.travelers}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => adjustTravelers(1)}
+                        disabled={searchQuery.travelers >= 6}
+                        aria-label="Increase guests"
+                        className="w-6 h-6 rounded-md border border-line bg-elevated/60 hover:border-brand disabled:opacity-35 flex items-center justify-center text-ink transition-colors cursor-pointer"
+                      >
+                        <Plus size={11} weight="bold" />
+                      </button>
+                    </div>
+                  </div>
 
-              <div className="sm:col-span-2 lg:col-span-1 lg:pl-2">
-                <button
-                  type="submit"
-                  className="w-full min-h-[48px] px-6 rounded-lg bg-brand hover:bg-brand-hover text-brand-fg text-xs font-semibold uppercase tracking-wider inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                >
-                  <span>{ctaLabel}</span>
-                  <ArrowRight size={14} weight="bold" />
-                </button>
-              </div>
-            </div>
-          )}
-
-          {mode === "hotel" && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.3fr_155px_155px_130px_auto] gap-2 lg:gap-0 items-center">
-              <div className="px-3 py-1.5 flex flex-col">
-                <label
-                  htmlFor="search-hotel-city"
-                  className="text-[10px] font-mono uppercase tracking-wider text-ink-muted"
-                >
-                  Destination / Region
-                </label>
-                <select
-                  id="search-hotel-city"
-                  value={searchQuery.destination}
-                  onChange={(e) =>
-                    updateSearchQuery({
-                      destination: e.target.value as CityId,
-                    })
-                  }
-                  className="w-full h-7 bg-transparent text-sm font-medium text-ink focus:outline-none cursor-pointer"
-                >
-                  {CITY_LIST.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="px-3 py-1.5 flex flex-col sm:border-l border-line">
-                <label
-                  htmlFor="search-checkin"
-                  className="text-[10px] font-mono uppercase tracking-wider text-ink-muted"
-                >
-                  Check-in
-                </label>
-                <input
-                  id="search-checkin"
-                  type="date"
-                  value={searchQuery.departureDate}
-                  onChange={(e) =>
-                    updateSearchQuery({ departureDate: e.target.value })
-                  }
-                  className="w-full h-7 bg-transparent font-mono text-xs sm:text-sm font-medium text-ink focus:outline-none"
-                />
-              </div>
-
-              <div className="px-3 py-1.5 flex flex-col lg:border-l border-line">
-                <label
-                  htmlFor="search-checkout"
-                  className="text-[10px] font-mono uppercase tracking-wider text-ink-muted"
-                >
-                  Check-out
-                </label>
-                <input
-                  id="search-checkout"
-                  type="date"
-                  value={searchQuery.returnDate}
-                  min={searchQuery.departureDate}
-                  onChange={(e) =>
-                    updateSearchQuery({ returnDate: e.target.value })
-                  }
-                  className="w-full h-7 bg-transparent font-mono text-xs sm:text-sm font-medium text-ink focus:outline-none"
-                />
-              </div>
-
-              <div className="px-3 py-1.5 flex flex-col sm:border-l border-line">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-ink-muted">
-                  Guests
-                </span>
-                <div className="h-7 flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => adjustTravelers(-1)}
-                    disabled={searchQuery.travelers <= 1}
-                    aria-label="Decrease guests"
-                    className="w-6 h-6 rounded-md border border-line bg-elevated/60 hover:border-brand disabled:opacity-35 flex items-center justify-center text-ink transition-colors cursor-pointer"
-                  >
-                    <Minus size={11} weight="bold" />
-                  </button>
-                  <span className="text-sm font-medium text-ink font-mono tabular-nums">
-                    {searchQuery.travelers}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => adjustTravelers(1)}
-                    disabled={searchQuery.travelers >= 6}
-                    aria-label="Increase guests"
-                    className="w-6 h-6 rounded-md border border-line bg-elevated/60 hover:border-brand disabled:opacity-35 flex items-center justify-center text-ink transition-colors cursor-pointer"
-                  >
-                    <Plus size={11} weight="bold" />
-                  </button>
+                  <div className="sm:col-span-2 lg:col-span-1 lg:pl-2">
+                    <button
+                      type="submit"
+                      className="w-full min-h-[48px] px-5 rounded-lg bg-brand hover:bg-brand-hover active:scale-[0.98] text-brand-fg text-sm font-medium inline-flex items-center justify-center gap-2 whitespace-nowrap transition-[color,background-color,transform] duration-150 cursor-pointer"
+                    >
+                      <span>{ctaLabel}</span>
+                      <ArrowRight size={14} weight="bold" />
+                    </button>
+                  </div>
                 </div>
-              </div>
+              )}
 
-              <div className="sm:col-span-2 lg:col-span-1 lg:pl-2">
-                <button
-                  type="submit"
-                  className="w-full min-h-[48px] px-5 rounded-lg bg-brand hover:bg-brand-hover text-brand-fg text-xs font-semibold uppercase tracking-wider inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                >
-                  <span>{ctaLabel}</span>
-                  <ArrowRight size={14} weight="bold" />
-                </button>
-              </div>
-            </div>
-          )}
+              {mode === "rental" && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.2fr_155px_155px_150px_auto] gap-2 lg:gap-0 items-center">
+                  <div className="px-3 py-1.5 flex flex-col">
+                    <label
+                      htmlFor="search-rental-city"
+                      className="text-[11px] font-medium text-ink-secondary"
+                    >
+                      Pickup city
+                    </label>
+                    <select
+                      id="search-rental-city"
+                      value={searchQuery.destination}
+                      onChange={(e) =>
+                        updateSearchQuery({
+                          destination: e.target.value as CityId,
+                        })
+                      }
+                      className="w-full h-7 bg-transparent text-sm font-medium text-ink focus:outline-none cursor-pointer"
+                    >
+                      {CITY_LIST.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-          {mode === "rental" && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.2fr_155px_155px_150px_auto] gap-2 lg:gap-0 items-center">
-              <div className="px-3 py-1.5 flex flex-col">
-                <label
-                  htmlFor="search-rental-city"
-                  className="text-[10px] font-mono uppercase tracking-wider text-ink-muted"
-                >
-                  Pickup city
-                </label>
-                <select
-                  id="search-rental-city"
-                  value={searchQuery.destination}
-                  onChange={(e) =>
-                    updateSearchQuery({
-                      destination: e.target.value as CityId,
-                    })
-                  }
-                  className="w-full h-7 bg-transparent text-sm font-medium text-ink focus:outline-none cursor-pointer"
-                >
-                  {CITY_LIST.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
+                  <div className="px-3 py-1.5 flex flex-col sm:border-l border-line">
+                    <label
+                      htmlFor="search-rental-pickup"
+                      className="text-[11px] font-medium text-ink-secondary"
+                    >
+                      Pickup date
+                    </label>
+                    <input
+                      id="search-rental-pickup"
+                      type="date"
+                      value={searchQuery.departureDate}
+                      onChange={(e) =>
+                        updateSearchQuery({ departureDate: e.target.value })
+                      }
+                      className="w-full h-7 bg-transparent font-mono text-xs sm:text-sm font-medium text-ink focus:outline-none"
+                    />
+                  </div>
 
-              <div className="px-3 py-1.5 flex flex-col sm:border-l border-line">
-                <label
-                  htmlFor="search-rental-pickup"
-                  className="text-[10px] font-mono uppercase tracking-wider text-ink-muted"
-                >
-                  Pickup date
-                </label>
-                <input
-                  id="search-rental-pickup"
-                  type="date"
-                  value={searchQuery.departureDate}
-                  onChange={(e) =>
-                    updateSearchQuery({ departureDate: e.target.value })
-                  }
-                  className="w-full h-7 bg-transparent font-mono text-xs sm:text-sm font-medium text-ink focus:outline-none"
-                />
-              </div>
+                  <div className="px-3 py-1.5 flex flex-col lg:border-l border-line">
+                    <label
+                      htmlFor="search-rental-return"
+                      className="text-[11px] font-medium text-ink-secondary"
+                    >
+                      Return date
+                    </label>
+                    <input
+                      id="search-rental-return"
+                      type="date"
+                      min={searchQuery.departureDate}
+                      value={searchQuery.returnDate}
+                      onChange={(e) =>
+                        updateSearchQuery({ returnDate: e.target.value })
+                      }
+                      className="w-full h-7 bg-transparent font-mono text-xs sm:text-sm font-medium text-ink focus:outline-none"
+                    />
+                  </div>
 
-              <div className="px-3 py-1.5 flex flex-col lg:border-l border-line">
-                <label
-                  htmlFor="search-rental-return"
-                  className="text-[10px] font-mono uppercase tracking-wider text-ink-muted"
-                >
-                  Return date
-                </label>
-                <input
-                  id="search-rental-return"
-                  type="date"
-                  min={searchQuery.departureDate}
-                  value={searchQuery.returnDate}
-                  onChange={(e) =>
-                    updateSearchQuery({ returnDate: e.target.value })
-                  }
-                  className="w-full h-7 bg-transparent font-mono text-xs sm:text-sm font-medium text-ink focus:outline-none"
-                />
-              </div>
+                  <div className="px-3 py-1.5 flex flex-col sm:border-l border-line">
+                    <label
+                      htmlFor="search-rental-mode"
+                      className="text-[11px] font-medium text-ink-secondary"
+                    >
+                      Driver option
+                    </label>
+                    <select
+                      id="search-rental-mode"
+                      value={rentalDriveMode}
+                      onChange={(e) =>
+                        setRentalDriveMode(e.target.value as RentalDriveMode)
+                      }
+                      className="w-full h-7 bg-transparent text-sm font-medium text-ink focus:outline-none cursor-pointer"
+                    >
+                      <option value="chauffeured">Chauffeured</option>
+                      <option value="self-drive">Self-drive</option>
+                    </select>
+                  </div>
 
-              <div className="px-3 py-1.5 flex flex-col sm:border-l border-line">
-                <label
-                  htmlFor="search-rental-mode"
-                  className="text-[10px] font-mono uppercase tracking-wider text-ink-muted"
-                >
-                  Driver option
-                </label>
-                <select
-                  id="search-rental-mode"
-                  value={rentalDriveMode}
-                  onChange={(e) =>
-                    setRentalDriveMode(e.target.value as RentalDriveMode)
-                  }
-                  className="w-full h-7 bg-transparent text-sm font-medium text-ink focus:outline-none cursor-pointer"
-                >
-                  <option value="chauffeured">Chauffeured</option>
-                  <option value="self-drive">Self-drive</option>
-                </select>
-              </div>
-
-              <div className="sm:col-span-2 lg:col-span-1 lg:pl-2">
-                <button
-                  type="submit"
-                  className="w-full min-h-[48px] px-5 rounded-lg bg-brand hover:bg-brand-hover text-brand-fg text-xs font-semibold uppercase tracking-wider inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                >
-                  <span>{ctaLabel}</span>
-                  <ArrowRight size={14} weight="bold" />
-                </button>
-              </div>
-            </div>
-          )}
+                  <div className="sm:col-span-2 lg:col-span-1 lg:pl-2">
+                    <button
+                      type="submit"
+                      className="w-full min-h-[48px] px-5 rounded-lg bg-brand hover:bg-brand-hover active:scale-[0.98] text-brand-fg text-sm font-medium inline-flex items-center justify-center gap-2 whitespace-nowrap transition-[color,background-color,transform] duration-150 cursor-pointer"
+                    >
+                      <span>{ctaLabel}</span>
+                      <ArrowRight size={14} weight="bold" />
+                    </button>
+                  </div>
+                </div>
+              )}
             </motion.div>
           </AnimatePresence>
         </div>
@@ -630,22 +621,6 @@ export function UnifiedSearchBar({
             {errorMsg}
           </p>
         )}
-
-        {/* Travel-X Inspired Trending Quick-Jump Strip */}
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pt-0.5 text-[11px]">
-          <span className="font-mono uppercase tracking-wider text-ink-muted shrink-0">
-            Trending:
-          </span>
-          {TRENDING_LINKS.map((item) => (
-            <Link
-              key={item.label}
-              href={item.href}
-              className="px-2.5 py-1 rounded-md border border-line bg-elevated/60 hover:border-line-strong hover:bg-elevated font-mono text-[10px] font-medium tracking-wide text-ink-secondary hover:text-ink shrink-0 transition-colors"
-            >
-              {item.label}
-            </Link>
-          ))}
-        </div>
       </form>
     </div>
   );

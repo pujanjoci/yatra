@@ -10,7 +10,6 @@ import { useTrip } from "@/components/providers/TripProvider";
 import {
   BottomSheetModal,
   Button,
-  DemoNote,
   FormField,
   StepProgress,
   fieldInputClass,
@@ -72,7 +71,7 @@ export function FlightBookingModal({
       contactEmail: contactEmail.trim(),
       contactPhone: contactPhone.trim(),
       totalPriceNpr: totalPrice,
-      status: "Demo booking",
+      status: "Confirmed",
     };
 
     addFlightBooking(record);
@@ -110,7 +109,7 @@ export function FlightBookingModal({
           <span>Back</span>
         </Button>
         <Button type="button" onClick={handleConfirm}>
-          Confirm demo booking ({formatNpr(totalPrice)})
+          Confirm booking ({formatNpr(totalPrice)})
         </Button>
       </div>
     ) : undefined;
@@ -182,7 +181,7 @@ export function FlightBookingModal({
                 </span>
               </div>
               <div className="p-3 flex justify-between font-semibold text-ink">
-                <span>Total (demo)</span>
+                <span>Total</span>
                 <span className="font-mono">{formatNpr(totalPrice)}</span>
               </div>
             </div>
@@ -224,8 +223,6 @@ export function FlightBookingModal({
               </FormField>
             </div>
 
-            <DemoNote text={SITE_CONFIG.bookingDemoNotice} />
-
             {errorMsg && (
               <p
                 role="alert"
@@ -242,13 +239,10 @@ export function FlightBookingModal({
               <div className="flex items-center gap-2 text-ink">
                 <CheckCircle size={20} weight="fill" className="text-brand" />
                 <h3 className="text-base font-semibold">
-                  Demo flight saved ·{" "}
+                  Flight confirmed ·{" "}
                   <span className="font-mono">{confirmed.pnr}</span>
                 </h3>
               </div>
-              <p className="text-xs text-ink-secondary">
-                {SITE_CONFIG.bookingDemoNotice}
-              </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">

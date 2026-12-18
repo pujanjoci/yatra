@@ -19,7 +19,6 @@ import { useTrip } from "@/components/providers/TripProvider";
 import {
   BottomSheetModal,
   Button,
-  DemoNote,
   FormField,
   StepProgress,
   fieldInputClass,
@@ -127,7 +126,7 @@ export function BusSeatSelectorModal({
       },
       passengerCount: selectedSeatIds.length,
       totalPriceNpr: totalPrice,
-      status: "Demo booking",
+      status: "Confirmed",
     };
 
     addBusBooking(record);
@@ -167,7 +166,7 @@ export function BusSeatSelectorModal({
           <span>Back</span>
         </Button>
         <Button type="button" onClick={handleConfirm}>
-          Confirm demo booking ({formatNpr(totalPrice)})
+          Confirm booking ({formatNpr(totalPrice)})
         </Button>
       </div>
     ) : undefined;
@@ -189,298 +188,288 @@ export function BusSeatSelectorModal({
 
         <TransitionPanel activeIndex={step} direction={direction}>
           {[
-          <div key="seats" className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-secondary">
-              <div className="flex items-center gap-3">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="w-3.5 h-3.5 rounded-xs border border-line-strong bg-surface inline-block" />
-                  Available
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="w-3.5 h-3.5 rounded-xs bg-brand inline-block" />
-                  Selected
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="w-3.5 h-3.5 rounded-xs bg-elevated inline-block" />
-                  Booked
-                </span>
-              </div>
-              <span className="font-mono text-ink font-medium">
-                {formatNpr(schedule.priceNpr)} / seat
-              </span>
-            </div>
-
-            <div className="rounded-xl border border-line-strong bg-canvas p-4 max-w-sm mx-auto space-y-3">
-              <div className="pb-2.5 border-b border-line flex items-center justify-between text-xs text-ink-muted">
-                <span>Door</span>
-                <span className="inline-flex items-center gap-1 text-ink-secondary">
-                  <SteeringWheel size={15} />
-                  Driver
+            <div key="seats" className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-secondary">
+                <div className="flex items-center gap-3">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-3.5 h-3.5 rounded-xs border border-line-strong bg-surface inline-block" />
+                    Available
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-3.5 h-3.5 rounded-xs bg-brand inline-block" />
+                    Selected
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-3.5 h-3.5 rounded-xs bg-elevated inline-block" />
+                    Booked
+                  </span>
+                </div>
+                <span className="font-mono text-ink font-medium">
+                  {formatNpr(schedule.priceNpr)} / seat
                 </span>
               </div>
 
-              <div className="space-y-2">
-                {rows.map((rowSeats, idx) => {
-                  const is2x1 = schedule.layoutType === "2x1";
-                  const leftSeats = is2x1
-                    ? rowSeats.slice(0, 1)
-                    : rowSeats.slice(0, 2);
-                  const rightSeats = is2x1
-                    ? rowSeats.slice(1, 3)
-                    : rowSeats.slice(2, 4);
+              <div className="rounded-xl border border-line-strong bg-canvas p-4 max-w-sm mx-auto space-y-3">
+                <div className="pb-2.5 border-b border-line flex items-center justify-between text-xs text-ink-muted">
+                  <span>Door</span>
+                  <span className="inline-flex items-center gap-1 text-ink-secondary">
+                    <SteeringWheel size={15} />
+                    Driver
+                  </span>
+                </div>
 
-                  return (
-                    <div
-                      key={idx}
-                      className="grid grid-cols-5 items-center gap-2"
-                    >
+                <div className="space-y-2">
+                  {rows.map((rowSeats, idx) => {
+                    const is2x1 = schedule.layoutType === "2x1";
+                    const leftSeats = is2x1
+                      ? rowSeats.slice(0, 1)
+                      : rowSeats.slice(0, 2);
+                    const rightSeats = is2x1
+                      ? rowSeats.slice(1, 3)
+                      : rowSeats.slice(2, 4);
+
+                    return (
                       <div
-                        className={`${
-                          is2x1
+                        key={idx}
+                        className="grid grid-cols-5 items-center gap-2"
+                      >
+                        <div
+                          className={`${is2x1
                             ? "col-span-2"
                             : "col-span-2 grid grid-cols-2 gap-1.5"
-                        }`}
-                      >
-                        {leftSeats.map((seat) => {
-                          const selected = selectedSeatIds.includes(seat.id);
-                          return (
-                            <button
-                              key={seat.id}
-                              type="button"
-                              disabled={seat.isBooked}
-                              onClick={() => toggleSeat(seat.id, seat.isBooked)}
-                              aria-label={`Seat ${seat.id} ${
-                                seat.isBooked
+                            }`}
+                        >
+                          {leftSeats.map((seat) => {
+                            const selected = selectedSeatIds.includes(seat.id);
+                            return (
+                              <button
+                                key={seat.id}
+                                type="button"
+                                disabled={seat.isBooked}
+                                onClick={() => toggleSeat(seat.id, seat.isBooked)}
+                                aria-label={`Seat ${seat.id} ${seat.isBooked
                                   ? "Booked"
                                   : selected
                                     ? "Selected"
                                     : "Available"
-                              }`}
-                              className={`w-full min-h-[44px] rounded-lg border text-xs font-mono font-medium flex flex-col items-center justify-center transition-[color,background-color,border-color,transform] duration-150 active:scale-95 ${
-                                seat.isBooked
+                                  }`}
+                                className={`w-full min-h-[44px] rounded-lg border text-xs font-mono font-medium flex flex-col items-center justify-center transition-[color,background-color,border-color,transform] duration-150 active:scale-95 ${seat.isBooked
                                   ? "border-line bg-elevated text-ink-muted/50 cursor-not-allowed line-through"
                                   : selected
                                     ? "border-brand bg-brand text-brand-fg cursor-pointer"
                                     : "border-line-strong bg-surface text-ink hover:border-brand cursor-pointer"
-                              }`}
-                            >
-                              <Armchair
-                                size={14}
-                                weight={selected ? "fill" : "regular"}
-                              />
-                              <span>{seat.id}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
+                                  }`}
+                              >
+                                <Armchair
+                                  size={14}
+                                  weight={selected ? "fill" : "regular"}
+                                />
+                                <span>{seat.id}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
 
-                      <div className="col-span-1" />
+                        <div className="col-span-1" />
 
-                      <div className="col-span-2 grid grid-cols-2 gap-1.5">
-                        {rightSeats.map((seat) => {
-                          const selected = selectedSeatIds.includes(seat.id);
-                          return (
-                            <button
-                              key={seat.id}
-                              type="button"
-                              disabled={seat.isBooked}
-                              onClick={() => toggleSeat(seat.id, seat.isBooked)}
-                              aria-label={`Seat ${seat.id} ${
-                                seat.isBooked
+                        <div className="col-span-2 grid grid-cols-2 gap-1.5">
+                          {rightSeats.map((seat) => {
+                            const selected = selectedSeatIds.includes(seat.id);
+                            return (
+                              <button
+                                key={seat.id}
+                                type="button"
+                                disabled={seat.isBooked}
+                                onClick={() => toggleSeat(seat.id, seat.isBooked)}
+                                aria-label={`Seat ${seat.id} ${seat.isBooked
                                   ? "Booked"
                                   : selected
                                     ? "Selected"
                                     : "Available"
-                              }`}
-                              className={`w-full min-h-[44px] rounded-lg border text-xs font-mono font-medium flex flex-col items-center justify-center transition-[color,background-color,border-color,transform] duration-150 active:scale-95 ${
-                                seat.isBooked
+                                  }`}
+                                className={`w-full min-h-[44px] rounded-lg border text-xs font-mono font-medium flex flex-col items-center justify-center transition-[color,background-color,border-color,transform] duration-150 active:scale-95 ${seat.isBooked
                                   ? "border-line bg-elevated text-ink-muted/50 cursor-not-allowed line-through"
                                   : selected
                                     ? "border-brand bg-brand text-brand-fg cursor-pointer"
                                     : "border-line-strong bg-surface text-ink hover:border-brand cursor-pointer"
-                              }`}
-                            >
-                              <Armchair
-                                size={14}
-                                weight={selected ? "fill" : "regular"}
-                              />
-                              <span>{seat.id}</span>
-                            </button>
-                          );
-                        })}
+                                  }`}
+                              >
+                                <Armchair
+                                  size={14}
+                                  weight={selected ? "fill" : "regular"}
+                                />
+                                <span>{seat.id}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
-            </div>
 
-            {formError && (
-              <p
-                role="alert"
-                className="text-xs font-medium text-red-600 dark:text-red-400 text-center"
-              >
-                {formError}
-              </p>
-            )}
-          </div>,
-
-          <div key="details" className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <FormField id="bus-boarding" label="Boarding point">
-                <select
-                  id="bus-boarding"
-                  value={boardingPoint}
-                  onChange={(e) => setBoardingPoint(e.target.value)}
-                  className={fieldInputClass}
+              {formError && (
+                <p
+                  role="alert"
+                  className="text-xs font-medium text-red-600 dark:text-red-400 text-center"
                 >
-                  {schedule.boardingPoints.map((bp) => {
-                    const val = `${bp.name} (${bp.time})`;
-                    return (
-                      <option key={val} value={val}>
-                        {val}
-                      </option>
-                    );
-                  })}
-                </select>
-              </FormField>
+                  {formError}
+                </p>
+              )}
+            </div>,
 
-              <FormField id="bus-dropping" label="Dropping point">
-                <select
-                  id="bus-dropping"
-                  value={droppingPoint}
-                  onChange={(e) => setDroppingPoint(e.target.value)}
-                  className={fieldInputClass}
-                >
-                  {schedule.droppingPoints.map((dp) => {
-                    const val = `${dp.name} (${dp.time})`;
-                    return (
-                      <option key={val} value={val}>
-                        {val}
-                      </option>
-                    );
-                  })}
-                </select>
-              </FormField>
-            </div>
+            <div key="details" className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <FormField id="bus-boarding" label="Boarding point">
+                  <select
+                    id="bus-boarding"
+                    value={boardingPoint}
+                    onChange={(e) => setBoardingPoint(e.target.value)}
+                    className={fieldInputClass}
+                  >
+                    {schedule.boardingPoints.map((bp) => {
+                      const val = `${bp.name} (${bp.time})`;
+                      return (
+                        <option key={val} value={val}>
+                          {val}
+                        </option>
+                      );
+                    })}
+                  </select>
+                </FormField>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <FormField
-                id="pax-name"
-                label="Full name"
-                className="sm:col-span-2"
-              >
-                <input
+                <FormField id="bus-dropping" label="Dropping point">
+                  <select
+                    id="bus-dropping"
+                    value={droppingPoint}
+                    onChange={(e) => setDroppingPoint(e.target.value)}
+                    className={fieldInputClass}
+                  >
+                    {schedule.droppingPoints.map((dp) => {
+                      const val = `${dp.name} (${dp.time})`;
+                      return (
+                        <option key={val} value={val}>
+                          {val}
+                        </option>
+                      );
+                    })}
+                  </select>
+                </FormField>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <FormField
                   id="pax-name"
-                  type="text"
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  className={fieldInputClass}
-                />
-              </FormField>
+                  label="Full name"
+                  className="sm:col-span-2"
+                >
+                  <input
+                    id="pax-name"
+                    type="text"
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    className={fieldInputClass}
+                  />
+                </FormField>
 
-              <FormField id="pax-age" label="Age">
-                <input
-                  id="pax-age"
-                  type="number"
-                  min={5}
-                  max={100}
-                  value={age}
-                  onChange={(e) => setAge(e.target.value)}
-                  className={`${fieldInputClass} font-mono`}
-                />
-              </FormField>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <FormField id="pax-phone" label="Phone number">
-                <input
-                  id="pax-phone"
-                  type="tel"
-                  required
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className={`${fieldInputClass} font-mono`}
-                />
-              </FormField>
-
-              <FormField id="pax-email" label="Email">
-                <input
-                  id="pax-email"
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className={fieldInputClass}
-                />
-              </FormField>
-            </div>
-
-            <DemoNote text={SITE_CONFIG.bookingDemoNotice} />
-
-            {formError && (
-              <p
-                role="alert"
-                className="text-xs font-medium text-red-600 dark:text-red-400"
-              >
-                {formError}
-              </p>
-            )}
-          </div>,
-
-          confirmedRecord ? (
-          <div key="done" className="space-y-4">
-            <div className="p-4 rounded-xl border border-line bg-canvas space-y-2">
-              <div className="flex items-center gap-2 text-ink">
-                <CheckCircle size={20} weight="fill" className="text-brand" />
-                <h3 className="text-base font-semibold">
-                  Demo booking saved ·{" "}
-                  <span className="font-mono">{confirmedRecord.pnr}</span>
-                </h3>
+                <FormField id="pax-age" label="Age">
+                  <input
+                    id="pax-age"
+                    type="number"
+                    min={5}
+                    max={100}
+                    value={age}
+                    onChange={(e) => setAge(e.target.value)}
+                    className={`${fieldInputClass} font-mono`}
+                  />
+                </FormField>
               </div>
-              <p className="text-xs text-ink-secondary">
-                {SITE_CONFIG.bookingDemoNotice}
-              </p>
-            </div>
 
-            <div className="rounded-xl border border-line divide-y divide-line text-sm">
-              <div className="p-3 flex justify-between">
-                <span className="text-ink-secondary">Seats</span>
-                <span className="font-mono font-medium text-ink">
-                  {confirmedRecord.selectedSeatIds.join(", ")}
-                </span>
-              </div>
-              <div className="p-3 flex justify-between">
-                <span className="text-ink-secondary">Boarding</span>
-                <span className="text-ink">{confirmedRecord.boardingPoint}</span>
-              </div>
-              <div className="p-3 flex justify-between">
-                <span className="text-ink-secondary">Total (demo)</span>
-                <span className="font-mono font-semibold text-ink">
-                  {formatNpr(confirmedRecord.totalPriceNpr)}
-                </span>
-              </div>
-            </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <FormField id="pax-phone" label="Phone number">
+                  <input
+                    id="pax-phone"
+                    type="tel"
+                    required
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    className={`${fieldInputClass} font-mono`}
+                  />
+                </FormField>
 
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              <Link
-                href={`/hotels?city=${schedule.destination}&checkIn=${travelDate}`}
-                className="min-h-[44px] px-4 rounded-lg bg-brand hover:bg-brand-hover text-brand-fg text-sm font-medium inline-flex items-center"
-              >
-                Hotels in {CITIES[schedule.destination].name}
-              </Link>
-              <Link
-                href="/my-trips"
-                className="min-h-[44px] px-4 rounded-lg border border-line-strong bg-surface text-sm font-medium text-ink inline-flex items-center"
-              >
-                View trip
-              </Link>
-            </div>
-          </div>
-          ) : (
-            <div key="done" />
-          ),
+                <FormField id="pax-email" label="Email">
+                  <input
+                    id="pax-email"
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className={fieldInputClass}
+                  />
+                </FormField>
+              </div>
+
+              {formError && (
+                <p
+                  role="alert"
+                  className="text-xs font-medium text-red-600 dark:text-red-400"
+                >
+                  {formError}
+                </p>
+              )}
+            </div>,
+
+            confirmedRecord ? (
+              <div key="done" className="space-y-4">
+                <div className="p-4 rounded-xl border border-line bg-canvas space-y-2">
+                  <div className="flex items-center gap-2 text-ink">
+                    <CheckCircle size={20} weight="fill" className="text-brand" />
+                    <h3 className="text-base font-semibold">
+                      Booking confirmed ·{" "}
+                      <span className="font-mono">{confirmedRecord.pnr}</span>
+                    </h3>
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-line divide-y divide-line text-sm">
+                  <div className="p-3 flex justify-between">
+                    <span className="text-ink-secondary">Seats</span>
+                    <span className="font-mono font-medium text-ink">
+                      {confirmedRecord.selectedSeatIds.join(", ")}
+                    </span>
+                  </div>
+                  <div className="p-3 flex justify-between">
+                    <span className="text-ink-secondary">Boarding</span>
+                    <span className="text-ink">{confirmedRecord.boardingPoint}</span>
+                  </div>
+                  <div className="p-3 flex justify-between">
+                    <span className="text-ink-secondary">Total</span>
+                    <span className="font-mono font-semibold text-ink">
+                      {formatNpr(confirmedRecord.totalPriceNpr)}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <Link
+                    href={`/hotels?city=${schedule.destination}&checkIn=${travelDate}`}
+                    className="min-h-[44px] px-4 rounded-lg bg-brand hover:bg-brand-hover text-brand-fg text-sm font-medium inline-flex items-center"
+                  >
+                    Hotels in {CITIES[schedule.destination].name}
+                  </Link>
+                  <Link
+                    href="/my-trips"
+                    className="min-h-[44px] px-4 rounded-lg border border-line-strong bg-surface text-sm font-medium text-ink inline-flex items-center"
+                  >
+                    View trip
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              <div key="done" />
+            ),
           ]}
         </TransitionPanel>
       </div>

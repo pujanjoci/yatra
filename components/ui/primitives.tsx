@@ -3,7 +3,6 @@
 import React, { useEffect, useSyncExternalStore } from "react";
 import { AnimatePresence, motion, useDragControls } from "motion/react";
 import { WarningCircle, X } from "@phosphor-icons/react";
-import { SITE_CONFIG } from "@/lib/config/site";
 
 /* ---------------- BUTTON ---------------- */
 
@@ -40,7 +39,7 @@ export function Button({
 
   return (
     <button
-      className={`inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors disabled:opacity-45 disabled:pointer-events-none whitespace-nowrap cursor-pointer ${sizeCls} ${variantCls} ${
+      className={`inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.98] disabled:opacity-45 disabled:pointer-events-none whitespace-nowrap cursor-pointer ${sizeCls} ${variantCls} ${
         fullWidth ? "w-full" : ""
       } ${className}`}
       {...props}
@@ -162,16 +161,6 @@ export function StepProgress({
         );
       })}
     </ol>
-  );
-}
-
-/* ---------------- SUBTLE DEMO NOTE ---------------- */
-
-export function DemoNote({ text }: { text?: string }) {
-  return (
-    <p className="text-xs text-ink-muted leading-relaxed">
-      {text ?? SITE_CONFIG.demoNote}
-    </p>
   );
 }
 

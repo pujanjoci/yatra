@@ -9,56 +9,26 @@ import {
   ArrowRight,
   Bed,
   Bus,
-  CalendarBlank,
   CarProfile,
-  Compass,
-  MapPin,
-  MapTrifold,
+  Clock,
+  MagnifyingGlass,
   Mountains,
   Star,
 } from "@phosphor-icons/react";
-import { AnimatePresence, motion } from "motion/react";
-import { AnimatedBackground } from "@/components/motion-primitives/animated-background";
-import { UnifiedSearchBar } from "@/components/search/UnifiedSearchBar";
+import {
+  UnifiedSearchBar,
+  type SearchMode,
+} from "@/components/search/UnifiedSearchBar";
 import { HeroBackgroundVideo } from "@/components/home/HeroBackgroundVideo";
+import { BottomSheetModal } from "@/components/ui/primitives";
 import { useTrip } from "@/components/providers/TripProvider";
-import { CITIES, CITY_LIST } from "@/lib/data/cities";
+import { CITIES } from "@/lib/data/cities";
 import { CITY_MEDIA, ROUTE_MEDIA } from "@/lib/config/media";
 import { HOTELS } from "@/lib/data/hotels";
 import { DESTINATION_PLACES } from "@/lib/data/destinations";
 import { HELICOPTER_TOURS, VEHICLE_RENTALS } from "@/lib/data/expeditions";
 import { formatDuration, formatNpr } from "@/lib/services/travelService";
 import type { CityId } from "@/lib/types";
-
-const SHOWCASE_SCENES = [
-  {
-    id: "kathmandu",
-    label: "Kathmandu Valley · 1,400 m",
-    status: "Clear skies · 15°C · Routes on schedule",
-    spec: "200 km from Pokhara · 25 min flight",
-    src: CITY_MEDIA.kathmandu.src,
-    alt: CITY_MEDIA.kathmandu.alt,
-    href: "/explore?city=kathmandu",
-  },
-  {
-    id: "pokhara",
-    label: "Pokhara & Annapurna · 822 m",
-    status: "Calm lake breeze · 18°C · Dawn charters open",
-    spec: "Gateway to Annapurna & Mustang",
-    src: CITY_MEDIA.pokhara.src,
-    alt: CITY_MEDIA.pokhara.alt,
-    href: "/explore?city=pokhara",
-  },
-  {
-    id: "khumbu",
-    label: "Khumbu Pass · 5,364 m",
-    status: "Morning window · -4°C · Helipad clear",
-    spec: "3h 30m round-trip · Airbus H125",
-    src: HELICOPTER_TOURS[0].image,
-    alt: "High-altitude Himalayan peaks along the Khumbu corridor",
-    href: "/helicopters?tour=everest-base-camp-kala-patthar",
-  },
-];
 
 const POPULAR_ROUTES: {
   origin: CityId;
@@ -69,373 +39,334 @@ const POPULAR_ROUTES: {
   flightDuration: string | null;
   flightFromNpr: number | null;
 }[] = [
-  {
-    origin: "pokhara",
-    destination: "kathmandu",
-    mediaKey: "pokhara-kathmandu",
-    busDuration: "7h 15m",
-    busFromNpr: 1300,
-    flightDuration: "25m",
-    flightFromNpr: 4680,
-  },
-  {
-    origin: "kathmandu",
-    destination: "pokhara",
-    mediaKey: "kathmandu-pokhara",
-    busDuration: "7h 15m",
-    busFromNpr: 1450,
-    flightDuration: "25m",
-    flightFromNpr: 4720,
-  },
-  {
-    origin: "kathmandu",
-    destination: "chitwan",
-    mediaKey: "kathmandu-chitwan",
-    busDuration: "5h 45m",
-    busFromNpr: 1750,
-    flightDuration: "22m",
-    flightFromNpr: 4450,
-  },
-  {
-    origin: "pokhara",
-    destination: "mustang",
-    mediaKey: "pokhara-mustang",
-    busDuration: "8h",
-    busFromNpr: 2100,
-    flightDuration: "20m",
-    flightFromNpr: 8900,
-  },
-  {
-    origin: "kathmandu",
-    destination: "lumbini",
-    mediaKey: "kathmandu-lumbini",
-    busDuration: "10h",
-    busFromNpr: 2300,
-    flightDuration: "35m",
-    flightFromNpr: 5600,
-  },
-];
+    {
+      origin: "pokhara",
+      destination: "kathmandu",
+      mediaKey: "pokhara-kathmandu",
+      busDuration: "7h 15m",
+      busFromNpr: 1300,
+      flightDuration: "25m",
+      flightFromNpr: 4680,
+    },
+    {
+      origin: "kathmandu",
+      destination: "pokhara",
+      mediaKey: "kathmandu-pokhara",
+      busDuration: "7h 15m",
+      busFromNpr: 1450,
+      flightDuration: "25m",
+      flightFromNpr: 4720,
+    },
+    {
+      origin: "kathmandu",
+      destination: "chitwan",
+      mediaKey: "kathmandu-chitwan",
+      busDuration: "5h 45m",
+      busFromNpr: 1750,
+      flightDuration: "22m",
+      flightFromNpr: 4450,
+    },
+    {
+      origin: "pokhara",
+      destination: "mustang",
+      mediaKey: "pokhara-mustang",
+      busDuration: "8h",
+      busFromNpr: 2100,
+      flightDuration: "20m",
+      flightFromNpr: 8900,
+    },
+    {
+      origin: "kathmandu",
+      destination: "lumbini",
+      mediaKey: "kathmandu-lumbini",
+      busDuration: "10h",
+      busFromNpr: 2300,
+      flightDuration: "35m",
+      flightFromNpr: 5600,
+    },
+  ];
 
-const PILLARS = [
-  {
-    number: "01",
-    title: "One unified trip dossier",
-    description:
-      "Bus tickets, domestic flights, helicopter charters, hotels, and vehicle rentals all sync into one My Trips schedule and budget.",
-  },
-  {
-    number: "02",
-    title: "Route-aware day planner",
-    description:
-      "Organize daily stops by city, reorder stops by road proximity from your hotel, and estimate local Pathao, inDrive, or taxi transfers.",
-  },
-  {
-    number: "03",
-    title: "Clear windows & demo terms",
-    description:
-      "Mountain weather windows, seat layouts, baggage limits, and honest demo fares are shown upfront before you confirm any plan.",
-  },
-];
+const FEATURED_DESTINATIONS: {
+  id: string;
+  name: string;
+  region: string;
+  elevation: string;
+  summary: string;
+  season: string;
+  image: string;
+  alt: string;
+  href: string;
+  meta: string;
+  spanClass: string;
+  horizontal?: boolean;
+}[] = [
+    {
+      id: "kathmandu",
+      name: CITIES.kathmandu.name,
+      region: CITIES.kathmandu.region,
+      elevation: `${CITIES.kathmandu.elevationMeters.toLocaleString()} m`,
+      summary: CITIES.kathmandu.tagline,
+      season: CITIES.kathmandu.bestSeason,
+      image: CITY_MEDIA.kathmandu.src,
+      alt: CITY_MEDIA.kathmandu.alt,
+      href: "/explore?city=kathmandu",
+      meta: `${DESTINATION_PLACES.filter((p) => p.city === "kathmandu").length} places`,
+      spanClass: "lg:col-span-7",
+    },
+    {
+      id: "pokhara",
+      name: CITIES.pokhara.name,
+      region: CITIES.pokhara.region,
+      elevation: `${CITIES.pokhara.elevationMeters.toLocaleString()} m`,
+      summary: CITIES.pokhara.tagline,
+      season: CITIES.pokhara.bestSeason,
+      image: CITY_MEDIA.pokhara.src,
+      alt: CITY_MEDIA.pokhara.alt,
+      href: "/explore?city=pokhara",
+      meta: `${DESTINATION_PLACES.filter((p) => p.city === "pokhara").length} places`,
+      spanClass: "lg:col-span-5",
+    },
+    {
+      id: "everest-khumbu",
+      name: "Everest & Khumbu",
+      region: "Solukhumbu",
+      elevation: "5,364 m",
+      summary: "High-altitude helicopter flights over Lukla, Syangboche, and Kala Patthar",
+      season: "Oct - Dec, Mar - May",
+      image: HELICOPTER_TOURS[0].image,
+      alt: "High-altitude Himalayan peaks along the Everest and Khumbu corridor",
+      href: `/helicopters/${HELICOPTER_TOURS[0].slug}`,
+      meta: "Air charter",
+      spanClass: "lg:col-span-4",
+    },
+    {
+      id: "mustang",
+      name: CITIES.mustang.name,
+      region: CITIES.mustang.region,
+      elevation: `${CITIES.mustang.elevationMeters.toLocaleString()} m`,
+      summary: CITIES.mustang.tagline,
+      season: CITIES.mustang.bestSeason,
+      image: CITY_MEDIA.mustang.src,
+      alt: CITY_MEDIA.mustang.alt,
+      href: "/explore?city=mustang",
+      meta: `${DESTINATION_PLACES.filter((p) => p.city === "mustang").length} places`,
+      spanClass: "lg:col-span-4",
+    },
+    {
+      id: "chitwan",
+      name: CITIES.chitwan.name,
+      region: CITIES.chitwan.region,
+      elevation: `${CITIES.chitwan.elevationMeters.toLocaleString()} m`,
+      summary: CITIES.chitwan.tagline,
+      season: CITIES.chitwan.bestSeason,
+      image: CITY_MEDIA.chitwan.src,
+      alt: CITY_MEDIA.chitwan.alt,
+      href: "/explore?city=chitwan",
+      meta: `${DESTINATION_PLACES.filter((p) => p.city === "chitwan").length} places`,
+      spanClass: "lg:col-span-4",
+    },
+    {
+      id: "nagarkot",
+      name: CITIES.nagarkot.name,
+      region: CITIES.nagarkot.region,
+      elevation: `${CITIES.nagarkot.elevationMeters.toLocaleString()} m`,
+      summary: CITIES.nagarkot.tagline,
+      season: CITIES.nagarkot.bestSeason,
+      image: CITY_MEDIA.nagarkot.src,
+      alt: CITY_MEDIA.nagarkot.alt,
+      href: "/explore?city=nagarkot",
+      meta: `${DESTINATION_PLACES.filter((p) => p.city === "nagarkot").length} places`,
+      spanClass: "lg:col-span-6",
+      horizontal: true,
+    },
+    {
+      id: "lumbini",
+      name: CITIES.lumbini.name,
+      region: CITIES.lumbini.region,
+      elevation: `${CITIES.lumbini.elevationMeters.toLocaleString()} m`,
+      summary: CITIES.lumbini.tagline,
+      season: CITIES.lumbini.bestSeason,
+      image: CITY_MEDIA.lumbini.src,
+      alt: CITY_MEDIA.lumbini.alt,
+      href: "/explore?city=lumbini",
+      meta: `${DESTINATION_PLACES.filter((p) => p.city === "lumbini").length} places`,
+      spanClass: "lg:col-span-6",
+      horizontal: true,
+    },
+  ];
 
 export function HomeClient() {
-  const { trips, setActiveTripId } = useTrip();
-  const [sceneIdx, setSceneIdx] = useState(0);
+  const { searchQuery } = useTrip();
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [mobileSearchMode, setMobileSearchMode] = useState<SearchMode>("bus");
 
-  const upcomingTrip = trips.find((t) => t.status === "upcoming");
-  const activeScene = SHOWCASE_SCENES[sceneIdx] ?? SHOWCASE_SCENES[0];
-  const featuredHotels = HOTELS.slice(0, 3);
-  const featuredHelis = HELICOPTER_TOURS.slice(0, 3);
-  const featuredVehicles = VEHICLE_RENTALS.slice(0, 3);
+  const openMobileSearch = (mode: SearchMode) => {
+    setMobileSearchMode(mode);
+    setMobileSearchOpen(true);
+  };
+
+  const leadHeli = HELICOPTER_TOURS[0];
+  const companionHelis = HELICOPTER_TOURS.slice(1, 3);
+  const featuredHotels = [HOTELS[0], HOTELS[3], HOTELS[4], HOTELS[7]].filter(
+    Boolean
+  );
+  const featuredVehicles = VEHICLE_RENTALS.slice(0, 4);
 
   return (
     <div>
-      {/* 1. Architectural Hero with Looping 3-Clip Nepal Video Backdrop */}
-      <section className="relative overflow-hidden bg-slate-950 pt-12 sm:pt-16 pb-16 sm:pb-20">
+      {/* 1. Full-Viewport Nepal Hero with Looping Video & Booking Bar */}
+      <section className="relative overflow-hidden bg-slate-950 min-h-[calc(100dvh-4rem)] flex items-center pt-10 sm:pt-12 pb-24 md:pb-16">
         <HeroBackgroundVideo />
 
-        <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 space-y-8 sm:space-y-10">
-          {/* Centered Two-Tone Editorial Headline */}
-          <div className="text-center max-w-2xl mx-auto space-y-3">
-            <p className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.2em] text-white/75">
-              Nepal travel · Air, overland & stays
-            </p>
-            <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-white leading-[1.08] drop-shadow-sm">
-              Travel further,{" "}
-              <span className="text-white/75">on one plan.</span>
+        <div className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 space-y-6 sm:space-y-10">
+          <div className="text-center max-w-2xl mx-auto">
+            <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-medium tracking-tight text-white leading-[1.08] drop-shadow-sm">
+              Travel Nepal, one plan.
             </h1>
-            <p className="text-sm sm:text-base text-white/85 max-w-lg mx-auto">
-              Intercity buses, domestic flights, helicopter charters, hotels,
-              and 4x4 rentals across Nepal.
-            </p>
           </div>
 
-          {/* Floating Multi-Modal Unified Search Card */}
-          <div className="max-w-4xl mx-auto">
+          {/* Mobile: Minimal search pill + icon-only category row */}
+          <div className="sm:hidden max-w-sm mx-auto space-y-3">
+            <button
+              type="button"
+              onClick={() => openMobileSearch("bus")}
+              aria-label="Search travel across Nepal"
+              className="w-full min-h-[50px] px-3.5 py-2 rounded-full bg-surface/95 backdrop-blur-md border border-white/25 shadow-float flex items-center justify-between gap-3 text-left active:scale-[0.99] transition-transform cursor-pointer"
+            >
+              <span className="flex items-center gap-3 min-w-0">
+                <span className="w-8 h-8 rounded-full bg-brand text-brand-fg flex items-center justify-center shrink-0">
+                  <MagnifyingGlass size={15} weight="bold" />
+                </span>
+                <span className="text-sm font-medium text-ink truncate">
+                  {CITIES[searchQuery.origin].name} to{" "}
+                  {CITIES[searchQuery.destination].name}
+                </span>
+              </span>
+              <ArrowRight size={15} className="text-ink-secondary shrink-0" />
+            </button>
+
+            <div className="flex items-center justify-center gap-2.5">
+              {(
+                [
+                  { id: "bus", label: "Search buses", icon: Bus },
+                  { id: "flight", label: "Search flights", icon: AirplaneTilt },
+                  { id: "hotel", label: "Search hotels", icon: Bed },
+                  {
+                    id: "helicopter",
+                    label: "Search helicopter charters",
+                    icon: AirplaneInFlight,
+                  },
+                  { id: "rental", label: "Search rentals", icon: CarProfile },
+                ] as const
+              ).map((item) => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => openMobileSearch(item.id)}
+                    aria-label={item.label}
+                    title={item.label}
+                    className="w-11 h-11 rounded-full bg-slate-950/55 border border-white/25 backdrop-blur-sm text-white hover:bg-slate-950/75 active:scale-95 flex items-center justify-center transition-transform cursor-pointer"
+                  >
+                    <Icon size={19} weight="regular" />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Tablet & Desktop: Full inline multi-modal search bar */}
+          <div className="hidden sm:block max-w-4xl mx-auto">
             <UnifiedSearchBar defaultMode="bus" />
           </div>
-
-          {/* Minimal Factual Catalog Coverage Strip (Real Data Counts) */}
-          <div className="max-w-2xl mx-auto grid grid-cols-2 sm:grid-cols-4 gap-6 pt-1 text-center">
-            <div>
-              <p className="font-display text-lg sm:text-xl font-bold text-white font-mono">
-                {CITY_LIST.length}
-              </p>
-              <p className="text-[11px] text-white/70 mt-0.5">
-                Nepal regions
-              </p>
-            </div>
-            <div>
-              <p className="font-display text-lg sm:text-xl font-bold text-white font-mono">
-                {HOTELS.length}
-              </p>
-              <p className="text-[11px] text-white/70 mt-0.5">
-                Hotels & lodges
-              </p>
-            </div>
-            <div>
-              <p className="font-display text-lg sm:text-xl font-bold text-white font-mono">
-                {HELICOPTER_TOURS.length}
-              </p>
-              <p className="text-[11px] text-white/70 mt-0.5">
-                Air charters
-              </p>
-            </div>
-            <div>
-              <p className="font-display text-lg sm:text-xl font-bold text-white font-mono">
-                {VEHICLE_RENTALS.length}
-              </p>
-              <p className="text-[11px] text-white/70 mt-0.5">
-                Rental vehicles
-              </p>
-            </div>
-          </div>
         </div>
       </section>
 
-      {/* Showcase Photo Card & Active Trip Strip */}
-      <section className="bg-canvas py-10 sm:py-12">
+      <BottomSheetModal
+        open={mobileSearchOpen}
+        onClose={() => setMobileSearchOpen(false)}
+        title="Plan your journey"
+        subtitle="Buses, flights, helicopters, hotels & rentals"
+      >
+        <UnifiedSearchBar
+          key={mobileSearchMode}
+          defaultMode={mobileSearchMode}
+          embedded
+          onSearchSubmit={() => setMobileSearchOpen(false)}
+        />
+      </BottomSheetModal>
+
+      {/* 2. Explore Nepal — Editorial Asymmetric Destination Bento */}
+      <section className="bg-canvas py-14 sm:py-20">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-8">
-
-          {/* Signature Travel-X Rounded Framed Himalayan Showcase Photo Card */}
-          <div className="max-w-5xl mx-auto">
-            <div className="relative aspect-[16/10] sm:aspect-[21/10] w-full rounded-2xl overflow-hidden border border-line bg-slate-950">
-              <AnimatePresence mode="sync" initial={false}>
-                <motion.div
-                  key={activeScene.id}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.45, ease: [0.32, 0.72, 0, 1] }}
-                  className="absolute inset-0"
-                >
-                  <Image
-                    src={activeScene.src}
-                    alt={activeScene.alt}
-                    fill
-                    priority
-                    sizes="(max-width: 1024px) 100vw, 1024px"
-                    className="object-cover object-center"
-                  />
-                </motion.div>
-              </AnimatePresence>
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/10 to-slate-950/20"
-              />
-
-              {/* Top-left translucent weather/status pill */}
-              <div className="absolute top-3.5 left-3.5 sm:top-5 sm:left-5 flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/90 text-slate-900 text-[11px] font-medium backdrop-blur-sm">
-                <span className="w-2 h-2 rounded-full bg-emerald-600 shrink-0" />
-                <span>{activeScene.status}</span>
-              </div>
-
-              {/* Top-right compact scene switcher */}
-              <div className="flex absolute top-3.5 right-3.5 sm:top-5 sm:right-5 items-center gap-1 bg-slate-950/55 backdrop-blur-sm p-1 rounded-full border border-white/15">
-                <AnimatedBackground
-                  value={activeScene.id}
-                  onValueChange={(id) => {
-                    const nextIdx = SHOWCASE_SCENES.findIndex((s) => s.id === id);
-                    if (nextIdx >= 0) setSceneIdx(nextIdx);
-                  }}
-                  className="rounded-full bg-white"
-                >
-                  {SHOWCASE_SCENES.map((scene) => (
-                    <button
-                      key={scene.id}
-                      data-id={scene.id}
-                      type="button"
-                      className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
-                        scene.id === activeScene.id
-                          ? "text-slate-950"
-                          : "text-slate-200 hover:text-white"
-                      }`}
-                    >
-                      {scene.id === "kathmandu"
-                        ? "Kathmandu"
-                        : scene.id === "pokhara"
-                          ? "Pokhara"
-                          : "Khumbu"}
-                    </button>
-                  ))}
-                </AnimatedBackground>
-              </div>
-
-              {/* Bottom caption + mono elevation/route specs */}
-              <div className="absolute inset-x-0 bottom-0 p-4 sm:p-6 flex flex-col sm:flex-row sm:items-end justify-between gap-2 text-white">
-                <Link
-                  href={activeScene.href}
-                  className="font-display text-lg sm:text-2xl font-semibold tracking-tight hover:underline"
-                >
-                  {activeScene.label}
-                </Link>
-                <span className="font-mono text-[11px] sm:text-xs text-slate-200">
-                  {activeScene.spec}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Connected Active Trip Companion Strip */}
-          {upcomingTrip && (
-            <div className="max-w-5xl mx-auto rounded-xl border border-line bg-surface p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div className="flex items-center gap-4">
-                <div className="relative w-14 h-14 rounded-lg overflow-hidden border border-line shrink-0 bg-elevated">
-                  <Image
-                    src={
-                      CITY_MEDIA[upcomingTrip.destination]?.src ??
-                      upcomingTrip.coverImage
-                    }
-                    alt={CITIES[upcomingTrip.destination].name}
-                    fill
-                    sizes="56px"
-                    className="object-cover"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2 text-[11px] text-ink-muted font-mono">
-                    <CalendarBlank size={13} className="text-brand" />
-                    <span>
-                      Active trip · {upcomingTrip.startDate} to{" "}
-                      {upcomingTrip.endDate}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-2 text-sm sm:text-base font-display font-semibold text-ink">
-                    <span>{CITIES[upcomingTrip.origin].name}</span>
-                    <ArrowRight size={13} className="text-brand" />
-                    <span>{CITIES[upcomingTrip.destination].name}</span>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-secondary">
-                    <span className="inline-flex items-center gap-1">
-                      <Bus size={13} className="text-brand" />
-                      {upcomingTrip.busBookings.length +
-                        upcomingTrip.flightBookings.length +
-                        (upcomingTrip.helicopterBookings?.length ?? 0)}{" "}
-                      transport
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <Bed size={13} className="text-brand" />
-                      {upcomingTrip.hotelBookings.length}{" "}
-                      {upcomingTrip.hotelBookings.length === 1
-                        ? "hotel"
-                        : "hotels"}
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <MapPin size={13} className="text-brand" />
-                      {upcomingTrip.itineraryDays.reduce(
-                        (s, d) => s + d.items.length,
-                        0
-                      )}{" "}
-                      stops
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 shrink-0">
-                <Link
-                  href="/planner"
-                  onClick={() => setActiveTripId(upcomingTrip.id)}
-                  className="min-h-[38px] px-3.5 rounded-lg border border-line-strong bg-surface hover:border-brand text-xs font-medium text-ink inline-flex items-center gap-1.5"
-                >
-                  <MapTrifold size={14} className="text-brand" />
-                  <span>Itinerary</span>
-                </Link>
-                <Link
-                  href="/my-trips"
-                  onClick={() => setActiveTripId(upcomingTrip.id)}
-                  className="min-h-[38px] px-4 rounded-lg bg-brand hover:bg-brand-hover text-brand-fg text-xs font-medium inline-flex items-center gap-1.5"
-                >
-                  <span>View trip</span>
-                  <ArrowRight size={13} />
-                </Link>
-              </div>
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* 2. AIR CHARTER · Helicopter tours (Surface Band) */}
-      <section className="bg-surface border-t border-line py-12 sm:py-16">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-6">
-          <div className="flex items-end justify-between gap-4">
-            <div className="space-y-1">
-              <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-muted">
-                Air charter
-              </p>
-              <h2 className="font-display text-xl sm:text-2xl font-bold text-ink">
-                Helicopter tours
-              </h2>
-            </div>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <h2 className="font-display text-2xl sm:text-3xl font-medium text-ink leading-tight">
+              Explore Nepal by region
+            </h2>
             <Link
-              href="/helicopters"
-              className="min-h-[36px] px-3.5 rounded-full border border-line-strong bg-surface hover:border-brand text-xs font-medium text-ink inline-flex items-center gap-1.5 shrink-0"
+              href="/explore"
+              className="min-h-[38px] px-4 rounded-lg border border-line-strong bg-surface hover:border-brand text-xs font-medium text-ink inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
             >
-              <span>View all</span>
+              <span>All destinations</span>
               <ArrowRight size={13} />
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {featuredHelis.map((tour) => (
+          <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 pb-2 -mx-4 px-4 no-scrollbar sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-12 sm:gap-5">
+            {FEATURED_DESTINATIONS.map((dest) => (
               <Link
-                key={tour.id}
-                href={`/helicopters?tour=${tour.slug}`}
-                className="group rounded-xl border border-line bg-canvas/40 hover:border-brand overflow-hidden flex flex-col justify-between transition-colors"
+                key={dest.id}
+                href={dest.href}
+                className={`group min-w-[275px] snap-start sm:min-w-0 ${dest.spanClass} rounded-xl border border-line bg-surface hover:border-brand overflow-hidden transition-colors ${dest.horizontal
+                    ? "flex flex-col sm:grid sm:grid-cols-12"
+                    : "flex flex-col"
+                  }`}
               >
-                <div>
-                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-elevated">
-                    <Image
-                      src={tour.image}
-                      alt={tour.title}
-                      fill
-                      sizes="(max-width: 768px) 100vw, 33vw"
-                      className="object-cover group-hover:scale-[1.02] transition-transform duration-300"
-                    />
-                    <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-slate-950/75 text-white font-mono text-[10px]">
-                      {tour.regionLabel}
-                    </span>
-                  </div>
-                  <div className="p-4 space-y-1.5">
-                    <h3 className="font-display text-base font-semibold text-ink">
-                      {tour.title}
-                    </h3>
-                    <p className="text-xs text-ink-secondary line-clamp-2">
-                      {tour.shortSummary}
-                    </p>
-                  </div>
+                <div
+                  className={`relative overflow-hidden bg-elevated ${dest.horizontal
+                      ? "aspect-[16/10] sm:aspect-auto sm:col-span-5 sm:h-full min-h-[168px]"
+                      : dest.spanClass === "lg:col-span-7"
+                        ? "aspect-[16/10] lg:aspect-[16/9]"
+                        : "aspect-[16/10]"
+                    }`}
+                >
+                  <Image
+                    src={dest.image}
+                    alt={dest.alt}
+                    fill
+                    sizes={
+                      dest.spanClass === "lg:col-span-7"
+                        ? "(max-width: 1024px) 100vw, 58vw"
+                        : "(max-width: 640px) 275px, 33vw"
+                    }
+                    className="object-cover group-hover:scale-[1.03] transition-transform duration-500 ease-out"
+                  />
                 </div>
 
-                <div className="px-4 py-3 border-t border-line bg-surface flex items-center justify-between text-xs">
-                  <span className="inline-flex items-center gap-1.5 text-ink-muted font-mono">
-                    <AirplaneInFlight size={13} className="text-brand" />
-                    {formatDuration(tour.durationMinutes)}
-                  </span>
-                  <span className="font-mono font-semibold text-ink">
-                    From {formatNpr(tour.seatSharingPriceNpr)}
-                  </span>
+                <div
+                  className={`p-4 sm:p-5 flex flex-col justify-between gap-3 ${dest.horizontal ? "sm:col-span-7" : "flex-1"
+                    }`}
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <h3 className="font-display text-lg sm:text-xl font-medium text-ink group-hover:text-brand transition-colors">
+                        {dest.name}
+                      </h3>
+                      <span className="font-mono text-xs text-ink-muted inline-flex items-center gap-1 shrink-0">
+                        <Mountains size={13} className="text-terracotta" />
+                        {dest.elevation}
+                      </span>
+                    </div>
+                    <p className="text-xs text-ink-secondary leading-relaxed line-clamp-2">
+                      {dest.summary}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 text-xs text-ink-muted pt-2 border-t border-line">
+                    <span>{dest.season}</span>
+                    <span className="font-medium text-ink">{dest.meta}</span>
+                  </div>
                 </div>
               </Link>
             ))}
@@ -443,77 +374,195 @@ export function HomeClient() {
         </div>
       </section>
 
-      {/* 3. LODGES & RETREATS · Hotels & stays (Subtle Band) */}
-      <section className="bg-band border-t border-line py-12 sm:py-16">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-6">
-          <div className="flex items-end justify-between gap-4">
+      {/* 3. Helicopter Experiences — Lead Feature Split + Two Companion Charters */}
+      <section className="bg-band border-t border-line py-14 sm:py-20">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-8">
+          <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="space-y-1">
-              <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-muted">
-                Lodges & retreats
+              <p className="text-xs font-medium text-terracotta">
+                Alpine air charters
               </p>
-              <h2 className="font-display text-xl sm:text-2xl font-bold text-ink">
-                Hotels & stays
+              <h2 className="font-display text-2xl sm:text-3xl font-medium text-ink leading-tight">
+                Helicopter expeditions
               </h2>
             </div>
             <Link
-              href="/hotels"
-              className="min-h-[36px] px-3.5 rounded-full border border-line-strong bg-surface hover:border-brand text-xs font-medium text-ink inline-flex items-center gap-1.5 shrink-0"
+              href="/helicopters"
+              className="min-h-[38px] px-4 rounded-lg border border-line-strong bg-surface hover:border-brand text-xs font-medium text-ink inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
             >
-              <span>View all</span>
+              <span>All charters</span>
               <ArrowRight size={13} />
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="space-y-5">
+            {/* Lead Feature Charter */}
+            <Link
+              href={`/helicopters/${leadHeli.slug}`}
+              className="group rounded-xl border border-line bg-surface hover:border-brand overflow-hidden grid grid-cols-1 lg:grid-cols-12 transition-colors"
+            >
+              <div className="lg:col-span-7 relative aspect-[16/10] lg:aspect-auto lg:min-h-[320px] overflow-hidden bg-elevated">
+                <Image
+                  src={leadHeli.image}
+                  alt={leadHeli.title}
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 58vw"
+                  className="object-cover group-hover:scale-[1.03] transition-transform duration-500 ease-out"
+                />
+              </div>
+
+              <div className="lg:col-span-5 p-6 sm:p-7 flex flex-col justify-between gap-6">
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2 text-xs text-ink-muted font-mono">
+                    <span>{leadHeli.regionLabel}</span>
+                    <span>{formatDuration(leadHeli.durationMinutes)}</span>
+                  </div>
+                  <h3 className="font-display text-2xl font-medium text-ink leading-snug group-hover:text-brand transition-colors">
+                    {leadHeli.title}
+                  </h3>
+                  <p className="text-sm text-ink-secondary leading-relaxed">
+                    {leadHeli.shortSummary}
+                  </p>
+                  <p className="text-xs text-ink-muted pt-1">
+                    Route: {leadHeli.routeStops.join(" -> ")}
+                  </p>
+                </div>
+
+                <div className="pt-4 border-t border-line flex items-end justify-between gap-4">
+                  <div>
+                    <span className="text-xs text-ink-muted block">
+                      Seat-sharing from
+                    </span>
+                    <span className="font-mono text-lg font-semibold text-ink">
+                      {formatNpr(leadHeli.seatSharingPriceNpr)}
+                    </span>
+                  </div>
+                  <span className="min-h-[40px] px-4 rounded-lg bg-brand text-brand-fg text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
+                    <span>View charter</span>
+                    <ArrowRight size={13} />
+                  </span>
+                </div>
+              </div>
+            </Link>
+
+            {/* Companion Charters: Annapurna & Mustang */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {companionHelis.map((tour) => (
+                <Link
+                  key={tour.id}
+                  href={`/helicopters/${tour.slug}`}
+                  className="group rounded-xl border border-line bg-surface hover:border-brand overflow-hidden grid grid-cols-1 sm:grid-cols-12 transition-colors"
+                >
+                  <div className="sm:col-span-5 relative aspect-[16/10] sm:aspect-auto sm:min-h-[190px] overflow-hidden bg-elevated">
+                    <Image
+                      src={tour.image}
+                      alt={tour.title}
+                      fill
+                      sizes="(max-width: 768px) 100vw, 25vw"
+                      className="object-cover group-hover:scale-[1.03] transition-transform duration-500 ease-out"
+                    />
+                  </div>
+                  <div className="sm:col-span-7 p-4 sm:p-5 flex flex-col justify-between gap-3">
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2 text-xs text-ink-muted font-mono">
+                        <span>{tour.regionLabel}</span>
+                        <span className="inline-flex items-center gap-1">
+                          <Clock size={12} />
+                          {formatDuration(tour.durationMinutes)}
+                        </span>
+                      </div>
+                      <h3 className="font-display text-lg font-medium text-ink group-hover:text-brand transition-colors">
+                        {tour.title}
+                      </h3>
+                      <p className="text-xs text-ink-secondary line-clamp-2 leading-relaxed">
+                        {tour.shortSummary}
+                      </p>
+                    </div>
+                    <div className="pt-2.5 border-t border-line flex items-center justify-between text-xs">
+                      <span className="inline-flex items-center gap-1 text-ink-muted">
+                        <AirplaneInFlight size={13} className="text-brand" />
+                        {tour.aircraft.split(" ")[0]}
+                      </span>
+                      <span className="font-mono font-semibold text-ink">
+                        From {formatNpr(tour.seatSharingPriceNpr)}
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. Hotels & Stays — Two-Column Editorial Property Rows */}
+      <section className="bg-surface border-t border-line py-14 sm:py-20">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-8">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <h2 className="font-display text-2xl sm:text-3xl font-medium text-ink leading-tight">
+              Curated hotels &amp; lodges
+            </h2>
+            <Link
+              href="/hotels"
+              className="min-h-[38px] px-4 rounded-lg border border-line-strong bg-surface hover:border-brand text-xs font-medium text-ink inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+            >
+              <span>Browse hotels</span>
+              <ArrowRight size={13} />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             {featuredHotels.map((hotel) => (
               <Link
                 key={hotel.id}
                 href={`/hotels/${hotel.slug}`}
-                className="group rounded-xl border border-line bg-surface hover:border-brand overflow-hidden flex flex-col justify-between transition-colors"
+                className="group rounded-xl border border-line bg-canvas/60 hover:border-brand overflow-hidden grid grid-cols-1 sm:grid-cols-12 transition-colors"
               >
-                <div>
-                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-elevated">
-                    <Image
-                      src={hotel.heroImage}
-                      alt={hotel.name}
-                      fill
-                      sizes="(max-width: 768px) 100vw, 33vw"
-                      className="object-cover group-hover:scale-[1.02] transition-transform duration-300"
-                    />
-                  </div>
-                  <div className="p-4 space-y-1.5">
+                <div className="sm:col-span-5 relative aspect-[16/10] sm:aspect-auto sm:min-h-[196px] overflow-hidden bg-elevated">
+                  <Image
+                    src={hotel.heroImage}
+                    alt={hotel.name}
+                    fill
+                    sizes="(max-width: 640px) 100vw, 25vw"
+                    className="object-cover group-hover:scale-[1.03] transition-transform duration-500 ease-out"
+                  />
+                </div>
+                <div className="sm:col-span-7 p-4 sm:p-5 bg-surface flex flex-col justify-between gap-3">
+                  <div className="space-y-1.5">
                     <div className="flex items-start justify-between gap-2">
-                      <h3 className="font-display text-base font-semibold text-ink">
+                      <h3 className="font-display text-lg font-medium text-ink group-hover:text-brand transition-colors">
                         {hotel.name}
                       </h3>
-                      <span className="inline-flex items-center gap-1 text-xs font-mono text-ink shrink-0">
+                      <span className="inline-flex items-center gap-1 text-xs font-mono text-ink shrink-0 pt-0.5">
                         <Star
                           size={12}
                           weight="fill"
-                          className="text-amber-500"
+                          className="text-terracotta"
                         />
                         {hotel.guestRating}
                       </span>
                     </div>
                     <p className="text-xs text-ink-muted">
-                      {hotel.neighborhood}, {CITIES[hotel.city].name}
+                      {hotel.starCategory}-star, {hotel.neighborhood},{" "}
+                      {CITIES[hotel.city].name}
                     </p>
-                    <p className="text-xs text-ink-secondary line-clamp-2 pt-0.5">
+                    <p className="text-xs text-ink-secondary line-clamp-2 leading-relaxed">
                       {hotel.shortSummary}
                     </p>
                   </div>
-                </div>
 
-                <div className="px-4 py-3 border-t border-line flex items-center justify-between text-xs">
-                  <span className="text-ink-muted">
-                    {hotel.starCategory}-star
-                  </span>
-                  <span>
-                    <strong className="font-mono text-ink">
-                      {formatNpr(hotel.startingPriceNpr)}
-                    </strong>{" "}
-                    <span className="text-ink-muted">/ night</span>
-                  </span>
+                  <div className="pt-3 border-t border-line flex items-center justify-between text-xs">
+                    <span>
+                      <strong className="font-mono text-sm text-ink">
+                        {formatNpr(hotel.startingPriceNpr)}
+                      </strong>{" "}
+                      <span className="text-ink-muted">/ night</span>
+                    </span>
+                    <span className="font-medium text-brand inline-flex items-center gap-1">
+                      View rooms
+                      <ArrowRight size={12} />
+                    </span>
+                  </div>
                 </div>
               </Link>
             ))}
@@ -521,28 +570,23 @@ export function HomeClient() {
         </div>
       </section>
 
-      {/* 4. ROADS & TRANSITS · Bus & overland (Surface Band) */}
-      <section className="bg-surface border-t border-line py-12 sm:py-16">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-6">
-          <div className="flex items-end justify-between gap-4">
-            <div className="space-y-1">
-              <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-muted">
-                Roads & transits
-              </p>
-              <h2 className="font-display text-xl sm:text-2xl font-bold text-ink">
-                Bus & overland
-              </h2>
-            </div>
+      {/* 5. Bus & Domestic Flights — Intercity Route Comparison Ledger */}
+      <section className="bg-canvas border-t border-line py-14 sm:py-20">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-8">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <h2 className="font-display text-2xl sm:text-3xl font-medium text-ink leading-tight">
+              Intercity buses &amp; domestic flights
+            </h2>
             <Link
               href="/travel"
-              className="min-h-[36px] px-3.5 rounded-full border border-line-strong bg-surface hover:border-brand text-xs font-medium text-ink inline-flex items-center gap-1.5 shrink-0"
+              className="min-h-[38px] px-4 rounded-lg border border-line-strong bg-surface hover:border-brand text-xs font-medium text-ink inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
             >
-              <span>View all</span>
+              <span>All routes</span>
               <ArrowRight size={13} />
             </Link>
           </div>
 
-          <div className="rounded-xl border border-line bg-canvas/40 divide-y divide-line">
+          <div className="rounded-xl border border-line bg-surface divide-y divide-line overflow-hidden">
             {POPULAR_ROUTES.map((route) => {
               const routeImg =
                 ROUTE_MEDIA[route.mediaKey] ?? CITY_MEDIA[route.destination];
@@ -556,20 +600,20 @@ export function HomeClient() {
               return (
                 <div
                   key={`${route.origin}-${route.destination}`}
-                  className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-surface/80"
+                  className="p-4 sm:px-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-canvas/50 transition-colors"
                 >
                   <div className="flex items-center gap-3.5 min-w-[260px]">
-                    <div className="relative w-14 h-11 rounded-lg overflow-hidden border border-line shrink-0 bg-elevated">
+                    <div className="relative w-16 h-12 rounded-lg overflow-hidden border border-line shrink-0 bg-elevated">
                       <Image
                         src={routeImg.src}
                         alt={routeImg.alt}
                         fill
-                        sizes="56px"
+                        sizes="64px"
                         className="object-cover"
                       />
                     </div>
                     <div>
-                      <span className="font-display text-sm font-semibold text-ink block">
+                      <span className="font-display text-base font-medium text-ink block">
                         {CITIES[route.origin].name} to{" "}
                         {CITIES[route.destination].name}
                       </span>
@@ -577,7 +621,7 @@ export function HomeClient() {
                         <span>{origCode}</span>
                         <span
                           aria-hidden="true"
-                          className="w-8 h-px bg-line-strong inline-block"
+                          className="w-6 h-px bg-line-strong inline-block"
                         />
                         <span>{destCode}</span>
                       </div>
@@ -591,7 +635,7 @@ export function HomeClient() {
                         <strong className="font-mono text-ink">
                           {route.busDuration}
                         </strong>{" "}
-                        · from{" "}
+                        from{" "}
                         <strong className="font-mono text-ink">
                           {formatNpr(route.busFromNpr)}
                         </strong>
@@ -603,13 +647,13 @@ export function HomeClient() {
                         <AirplaneTilt
                           size={15}
                           weight="duotone"
-                          className="text-brand"
+                          className="text-terracotta"
                         />
                         <span>
                           <strong className="font-mono text-ink">
                             {route.flightDuration}
                           </strong>{" "}
-                          · from{" "}
+                          from{" "}
                           <strong className="font-mono text-ink">
                             {formatNpr(route.flightFromNpr)}
                           </strong>
@@ -621,7 +665,7 @@ export function HomeClient() {
                   <div className="flex items-center gap-2 shrink-0">
                     <Link
                       href={`/travel?origin=${route.origin}&destination=${route.destination}&mode=bus`}
-                      className="min-h-[38px] px-3 rounded-lg border border-line-strong bg-surface hover:border-brand text-xs font-medium text-ink inline-flex items-center gap-1.5"
+                      className="min-h-[38px] px-3.5 rounded-lg border border-line-strong bg-surface hover:border-brand text-xs font-medium text-ink inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
                     >
                       <Bus size={14} className="text-brand" />
                       <span>Buses</span>
@@ -629,9 +673,9 @@ export function HomeClient() {
                     {route.flightFromNpr && (
                       <Link
                         href={`/travel?origin=${route.origin}&destination=${route.destination}&mode=flight`}
-                        className="min-h-[38px] px-3 rounded-lg border border-line-strong bg-surface hover:border-brand text-xs font-medium text-ink inline-flex items-center gap-1.5"
+                        className="min-h-[38px] px-3.5 rounded-lg border border-line-strong bg-surface hover:border-brand text-xs font-medium text-ink inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
                       >
-                        <AirplaneTilt size={14} className="text-brand" />
+                        <AirplaneTilt size={14} className="text-terracotta" />
                         <span>Flights</span>
                       </Link>
                     )}
@@ -643,33 +687,28 @@ export function HomeClient() {
         </div>
       </section>
 
-      {/* 5. SELF-DRIVE & CHAUFFEURED · Vehicle rentals (Subtle Band) */}
-      <section className="bg-band border-t border-line py-12 sm:py-16">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-6">
-          <div className="flex items-end justify-between gap-4">
-            <div className="space-y-1">
-              <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-muted">
-                Self-drive & chauffeured
-              </p>
-              <h2 className="font-display text-xl sm:text-2xl font-bold text-ink">
-                Vehicle rentals
-              </h2>
-            </div>
+      {/* 6. Vehicle Rentals — 4-Column Compact Fleet Discovery */}
+      <section className="bg-surface border-t border-line py-14 sm:py-20">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-8">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <h2 className="font-display text-2xl sm:text-3xl font-medium text-ink leading-tight">
+              Self-drive &amp; chauffeured vehicles
+            </h2>
             <Link
               href="/rentals"
-              className="min-h-[36px] px-3.5 rounded-full border border-line-strong bg-surface hover:border-brand text-xs font-medium text-ink inline-flex items-center gap-1.5 shrink-0"
+              className="min-h-[38px] px-4 rounded-lg border border-line-strong bg-surface hover:border-brand text-xs font-medium text-ink inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
             >
-              <span>View all</span>
+              <span>Full fleet</span>
               <ArrowRight size={13} />
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {featuredVehicles.map((vehicle) => (
               <Link
                 key={vehicle.id}
                 href={`/rentals?vehicle=${vehicle.slug}`}
-                className="group rounded-xl border border-line bg-surface hover:border-brand overflow-hidden flex flex-col justify-between transition-colors"
+                className="group rounded-xl border border-line bg-canvas/40 hover:border-brand overflow-hidden flex flex-col justify-between transition-colors"
               >
                 <div>
                   <div className="relative aspect-[16/10] w-full overflow-hidden bg-elevated">
@@ -677,147 +716,31 @@ export function HomeClient() {
                       src={vehicle.image}
                       alt={vehicle.name}
                       fill
-                      sizes="(max-width: 768px) 100vw, 33vw"
-                      className="object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                      className="object-cover group-hover:scale-[1.03] transition-transform duration-500 ease-out"
                     />
-                    <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-surface/90 text-ink font-mono text-[10px] font-medium">
+                  </div>
+                  <div className="p-4 space-y-1.5 bg-surface">
+                    <span className="text-[11px] font-medium text-terracotta block">
                       {vehicle.category}
                     </span>
-                  </div>
-                  <div className="p-4 space-y-1.5">
-                    <h3 className="font-display text-base font-semibold text-ink">
+                    <h3 className="font-display text-base font-medium text-ink group-hover:text-brand transition-colors">
                       {vehicle.name}
                     </h3>
-                    <p className="text-xs text-ink-secondary line-clamp-2">
-                      {vehicle.idealFor}
+                    <p className="text-xs text-ink-muted inline-flex items-center gap-1.5">
+                      <CarProfile size={13} className="text-brand" />
+                      {vehicle.seats} seats, {vehicle.transmission}
                     </p>
                   </div>
                 </div>
 
-                <div className="px-4 py-3 border-t border-line flex items-center justify-between text-xs">
-                  <span className="inline-flex items-center gap-1.5 text-ink-muted">
-                    <CarProfile size={14} className="text-brand" />
-                    {vehicle.seats} seats · {vehicle.transmission}
+                <div className="px-4 py-3 border-t border-line bg-surface flex items-center justify-between text-xs">
+                  <span className="font-mono font-semibold text-ink">
+                    {formatNpr(vehicle.dailyRateNpr)}
                   </span>
-                  <span>
-                    <strong className="font-mono text-ink">
-                      {formatNpr(vehicle.dailyRateNpr)}
-                    </strong>{" "}
-                    <span className="text-ink-muted">/ day</span>
-                  </span>
+                  <span className="text-ink-muted">/ day</span>
                 </div>
               </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 6. DESTINATIONS · Explore Nepal (Surface Band) */}
-      <section className="bg-surface border-t border-line py-12 sm:py-16">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-6">
-          <div className="flex items-end justify-between gap-4">
-            <div className="space-y-1">
-              <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-muted">
-                Destination guides
-              </p>
-              <h2 className="font-display text-xl sm:text-2xl font-bold text-ink">
-                Explore Nepal
-              </h2>
-            </div>
-            <Link
-              href="/explore"
-              className="min-h-[36px] px-3.5 rounded-full border border-line-strong bg-surface hover:border-brand text-xs font-medium text-ink inline-flex items-center gap-1.5 shrink-0"
-            >
-              <span>Explore all</span>
-              <ArrowRight size={13} />
-            </Link>
-          </div>
-
-          <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 pb-2 -mx-4 px-4 no-scrollbar sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-5">
-            {CITY_LIST.map((city) => {
-              const media = CITY_MEDIA[city.id];
-              const cityHotels = HOTELS.filter((h) => h.city === city.id);
-              const lowestHotel =
-                cityHotels.length > 0
-                  ? Math.min(...cityHotels.map((h) => h.startingPriceNpr))
-                  : null;
-              const placeCount = DESTINATION_PLACES.filter(
-                (p) => p.city === city.id
-              ).length;
-
-              return (
-                <Link
-                  key={city.id}
-                  href={`/explore?city=${city.id}`}
-                  className="group min-w-[265px] snap-start sm:min-w-0 rounded-xl border border-line bg-canvas/40 overflow-hidden hover:border-brand transition-colors block"
-                >
-                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-elevated">
-                    <Image
-                      src={media.src}
-                      alt={media.alt}
-                      fill
-                      sizes="(max-width: 640px) 265px, (max-width: 1024px) 50vw, 33vw"
-                      className="object-cover group-hover:scale-[1.03] transition-transform duration-500 ease-out"
-                    />
-                  </div>
-                  <div className="p-4 bg-surface space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="font-display text-base font-semibold text-ink">
-                        {city.name}
-                      </h3>
-                      <span className="inline-flex items-center gap-1 font-mono text-xs text-ink-muted">
-                        <Mountains size={13} className="text-brand" />
-                        {city.elevationMeters}m
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-4 text-xs text-ink-secondary">
-                      <span className="inline-flex items-center gap-1">
-                        <Compass size={13} className="text-ink-muted" />
-                        {placeCount} {placeCount === 1 ? "place" : "places"}
-                      </span>
-                      {lowestHotel && (
-                        <span className="inline-flex items-center gap-1">
-                          <Bed size={13} className="text-ink-muted" />
-                          From{" "}
-                          <span className="font-mono font-medium text-ink">
-                            {formatNpr(lowestHotel)}
-                          </span>
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* 7. Travel-X Architectural 3-Pillar Strip */}
-      <section className="bg-band border-t border-line py-14 sm:py-20">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-          <div className="lg:col-span-4 space-y-2">
-            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-muted">
-              Platform standards
-            </p>
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-ink leading-tight">
-              Three pillars of connected Nepal travel
-            </h2>
-          </div>
-
-          <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-8">
-            {PILLARS.map((pillar) => (
-              <div key={pillar.number} className="space-y-2.5">
-                <span className="font-mono text-xs text-ink-muted block">
-                  {pillar.number}
-                </span>
-                <h3 className="font-display text-base font-semibold text-ink">
-                  {pillar.title}
-                </h3>
-                <p className="text-xs sm:text-sm text-ink-secondary leading-relaxed">
-                  {pillar.description}
-                </p>
-              </div>
             ))}
           </div>
         </div>
