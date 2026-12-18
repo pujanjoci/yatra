@@ -19,8 +19,8 @@ export default function OpenGraphImage() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "72px",
-          background: "#0d1210",
-          color: "#f2f0eb",
+          background: "#080808",
+          color: "#f5f5f5",
           fontFamily: "sans-serif",
         }}
       >
@@ -36,7 +36,7 @@ export default function OpenGraphImage() {
               width: "52px",
               height: "52px",
               borderRadius: "12px",
-              background: "#143326",
+              background: "#c53c33",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -51,9 +51,9 @@ export default function OpenGraphImage() {
             >
               <path
                 d="M3 18.5L9.5 8.5L14 14.5L16.8 11L21 18.5H3Z"
-                fill="#f8f7f4"
+                fill="#ffffff"
               />
-              <circle cx="17.5" cy="6.5" r="2.2" fill="#e07b5c" />
+              <circle cx="17.5" cy="6.5" r="2.2" fill="#ffffff" opacity="0.88" />
             </svg>
           </div>
           <span
@@ -89,7 +89,7 @@ export default function OpenGraphImage() {
           <div
             style={{
               fontSize: "26px",
-              color: "#94a3b8",
+              color: "#a8a8a8",
               lineHeight: 1.4,
             }}
           >
@@ -102,10 +102,10 @@ export default function OpenGraphImage() {
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            borderTop: "1px solid #1e293b",
+            borderTop: "1px solid #242424",
             paddingTop: "28px",
             fontSize: "20px",
-            color: "#cbd5e1",
+            color: "#d4d4d4",
           }}
         >
           <span>Intercity Buses & Flights</span>

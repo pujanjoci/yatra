@@ -673,7 +673,7 @@ export function RentalsClient() {
                     <Link
                       href="/my-trips"
                       onClick={closeSheet}
-                      className="min-h-[44px] px-4 rounded-lg bg-brand hover:bg-brand-hover text-brand-fg text-sm font-medium inline-flex items-center gap-1.5"
+                      className="min-h-[44px] px-4 rounded-none bg-brand hover:bg-brand-hover text-brand-fg text-sm font-medium inline-flex items-center gap-1.5"
                     >
                       <span>View in My Trips</span>
                       <ArrowRight size={14} />

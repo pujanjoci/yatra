@@ -211,18 +211,18 @@ export function HelicoptersClient() {
 
       <div className="space-y-1.5">
         <Label>Charter Mode</Label>
-        <div className="inline-flex w-full items-center gap-1 p-1 rounded-lg bg-elevated text-xs">
+        <div className="inline-flex w-full items-center gap-1 p-1 rounded-none bg-elevated text-xs">
           <AnimatedBackground
             value={charterMode}
             onValueChange={(id) =>
               setCharterMode(id as "sharing" | "private")
             }
-            className="rounded-md bg-surface border border-line"
+            className="rounded-none bg-surface border border-line"
           >
             <button
               data-id="sharing"
               type="button"
-              className={`flex-1 px-3 py-1.5 rounded-md font-medium transition-colors cursor-pointer ${charterMode === "sharing"
+              className={`flex-1 px-3 py-1.5 rounded-none font-medium transition-colors cursor-pointer ${charterMode === "sharing"
                   ? "text-ink font-semibold"
                   : "text-ink-secondary hover:text-ink"
                 }`}
@@ -232,7 +232,7 @@ export function HelicoptersClient() {
             <button
               data-id="private"
               type="button"
-              className={`flex-1 px-3 py-1.5 rounded-md font-medium transition-colors cursor-pointer ${charterMode === "private"
+              className={`flex-1 px-3 py-1.5 rounded-none font-medium transition-colors cursor-pointer ${charterMode === "private"
                   ? "text-ink font-semibold"
                   : "text-ink-secondary hover:text-ink"
                 }`}
@@ -389,7 +389,7 @@ export function HelicoptersClient() {
                       <div className="flex items-center gap-2">
                         <Link
                           href={`/helicopters/${tour.slug}`}
-                          className="flex-1 min-h-[36px] px-3 rounded-lg border border-line-strong bg-surface hover:border-brand text-xs font-medium text-ink inline-flex items-center justify-center whitespace-nowrap transition-colors"
+                          className="flex-1 min-h-[36px] px-3 rounded-none border border-line-strong bg-surface hover:border-brand text-xs font-medium text-ink inline-flex items-center justify-center whitespace-nowrap transition-colors"
                         >
                           Details
                         </Link>
@@ -603,7 +603,7 @@ export function HelicoptersClient() {
                     <Link
                       href="/my-trips"
                       onClick={closeSheet}
-                      className="min-h-[44px] px-4 rounded-lg bg-brand hover:bg-brand-hover text-brand-fg text-sm font-medium inline-flex items-center gap-1.5"
+                      className="min-h-[44px] px-4 rounded-none bg-brand hover:bg-brand-hover text-brand-fg text-sm font-medium inline-flex items-center gap-1.5"
                     >
                       <span>View in My Trips</span>
                       <ArrowRight size={14} />

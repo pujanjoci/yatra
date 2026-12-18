@@ -39,7 +39,7 @@ export function Button({
 
   return (
     <button
-      className={`inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.98] disabled:opacity-45 disabled:pointer-events-none whitespace-nowrap cursor-pointer ${sizeCls} ${variantCls} ${
+      className={`inline-flex items-center justify-center gap-2 rounded-none font-medium transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.98] disabled:opacity-45 disabled:pointer-events-none whitespace-nowrap cursor-pointer ${sizeCls} ${variantCls} ${
         fullWidth ? "w-full" : ""
       } ${className}`}
       {...props}
@@ -92,7 +92,7 @@ export function FormField({
 }
 
 export const fieldInputClass =
-  "w-full min-h-[44px] px-3 rounded-lg border border-line-strong bg-surface text-sm text-ink placeholder:text-ink-muted transition-colors hover:border-brand/60 focus:border-brand focus:outline-none";
+  "w-full min-h-[44px] px-3 rounded-none border border-line-strong bg-surface text-sm text-ink placeholder:text-ink-muted transition-colors hover:border-brand/60 focus:border-brand focus:outline-none";
 
 /* ---------------- FILTER CHIP ---------------- */
 
@@ -109,7 +109,7 @@ export function FilterChip({
     <button
       type="button"
       onClick={onClick}
-      className={`min-h-[40px] px-3.5 rounded-lg text-xs font-medium shrink-0 border transition-colors cursor-pointer ${
+      className={`min-h-[40px] px-3.5 rounded-none text-xs font-medium shrink-0 border transition-colors cursor-pointer ${
         active
           ? "border-brand bg-brand text-brand-fg"
           : "border-line-strong bg-surface text-ink-secondary hover:text-ink hover:border-ink-muted"

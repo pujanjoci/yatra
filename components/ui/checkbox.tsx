@@ -26,7 +26,7 @@ const Checkbox = React.forwardRef<HTMLButtonElement, CheckboxProps>(
           onClick?.(e);
         }}
         className={cn(
-          "h-4 w-4 shrink-0 rounded-[4px] border flex items-center justify-center transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50",
+          "h-4 w-4 shrink-0 rounded-none border flex items-center justify-center transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50",
           checked
             ? "border-brand bg-brand text-brand-fg"
             : "border-line-strong bg-surface hover:border-brand",

@@ -136,7 +136,7 @@ export function ExploreClient() {
             setCityChoice({ key: urlKey, city: c });
             updateSearchQuery({ destination: c });
           }}
-          className="h-10 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm font-medium text-ink"
+          className="h-10 w-full rounded-none border border-line-strong bg-surface px-3 text-sm font-medium text-ink"
         >
           {CITY_LIST.map((c) => (
             <option key={c.id} value={c.id}>
@@ -279,7 +279,7 @@ export function ExploreClient() {
                     aria-label={
                       isSaved ? `Unsave ${place.name}` : `Save ${place.name}`
                     }
-                    className={`absolute top-3 right-3 z-10 w-9 h-9 rounded-lg border flex items-center justify-center transition-colors cursor-pointer ${
+                    className={`absolute top-3 right-3 z-10 w-9 h-9 rounded-none border flex items-center justify-center transition-colors cursor-pointer ${
                       isSaved
                         ? "border-brand bg-brand text-brand-fg"
                         : "border-line-strong bg-surface/95 text-ink hover:border-brand"

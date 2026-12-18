@@ -92,7 +92,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               <AnimatedBackground
                 value={DESKTOP_NAV.find((i) => isRouteActive(i.href))?.href ?? null}
-                className="rounded-lg bg-brand-soft"
+                className="rounded-none bg-brand-soft"
               >
                 {DESKTOP_NAV.map((item) => {
                   const active = isRouteActive(item.href);
@@ -102,7 +102,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       data-id={item.href}
                       href={item.href}
                       aria-current={active ? "page" : undefined}
-                      className={`min-h-[38px] px-3.5 py-2 rounded-lg text-sm transition-colors inline-flex items-center whitespace-nowrap ${active
+                      className={`min-h-[38px] px-3.5 py-2 rounded-none text-sm transition-colors inline-flex items-center whitespace-nowrap ${active
                         ? "text-ink font-semibold"
                         : "text-ink-secondary hover:text-ink hover:bg-elevated/60 font-medium"
                         }`}
@@ -118,7 +118,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 href="/explore"
                 aria-label="Explore destinations"
-                className="hidden md:inline-flex lg:hidden sm:w-auto sm:px-3 h-10 rounded-lg border border-line bg-surface hover:bg-elevated text-xs font-medium text-ink-secondary hover:text-ink items-center justify-center gap-1.5"
+                className="hidden md:inline-flex lg:hidden sm:w-auto sm:px-3 h-10 rounded-none border border-line bg-surface hover:bg-elevated text-xs font-medium text-ink-secondary hover:text-ink items-center justify-center gap-1.5"
               >
                 <Compass size={18} />
                 <span>Explore</span>
@@ -127,7 +127,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 href={portalHref}
                 aria-label={user ? `${user.name} account` : "Sign in"}
-                className={`w-10 h-10 sm:w-auto sm:min-h-[38px] sm:px-3 rounded-lg border text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${isRouteActive("/login") ||
+                className={`w-10 h-10 sm:w-auto sm:min-h-[38px] sm:px-3 rounded-none border text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${isRouteActive("/login") ||
                   isRouteActive("/vendor") ||
                   isRouteActive("/admin")
                   ? "border-brand bg-brand-soft text-ink font-semibold"
@@ -158,7 +158,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 aria-label={
                   theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
                 }
-                className="hidden md:flex w-10 h-10 rounded-lg border border-line bg-surface hover:bg-elevated items-center justify-center text-ink-secondary hover:text-ink cursor-pointer"
+                className="hidden md:flex w-10 h-10 rounded-none border border-line bg-surface hover:bg-elevated items-center justify-center text-ink-secondary hover:text-ink cursor-pointer"
               >
                 {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
               </button>
@@ -316,60 +316,81 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           )}
         </AnimatePresence>
 
-        {/* Mobile Bottom Navigation (Icon-first with elevated center Explore) */}
+        {/* Mobile Bottom Navigation (Single seamless rounded bar with CSS-masked center notch & bottom active indicator) */}
         <nav
           aria-label="Mobile Navigation"
-          className="md:hidden fixed bottom-0 inset-x-0 z-40 rounded-t-[20px] border-t border-line bg-surface/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
+          className="md:hidden fixed bottom-0 inset-x-0 z-40 pointer-events-none"
         >
-          <div className="grid grid-cols-5 h-16 items-center">
-            {MOBILE_NAV.map((item) => {
-              const active = isRouteActive(item.href);
-              const Icon = item.icon;
-              if (item.prominent) {
+          <div className="relative w-full pointer-events-auto pb-[env(safe-area-inset-bottom)]">
+            {/* Single seamless bar surface with exact circular cutout (zero vertical seams) */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-surface rounded-t-[28px] border-t border-x border-line"
+              style={{
+                maskImage:
+                  "radial-gradient(circle 32px at 50% 0px, transparent 31.5px, #000 32.5px)",
+                WebkitMaskImage:
+                  "radial-gradient(circle 32px at 50% 0px, transparent 31.5px, #000 32.5px)",
+              }}
+            />
+            {/* Hairline border lining the semicircular center notch */}
+            <svg
+              aria-hidden="true"
+              width="66"
+              height="34"
+              viewBox="0 0 66 34"
+              fill="none"
+              className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2"
+            >
+              <path
+                d="M1 0 A32 32 0 0 0 65 0"
+                stroke="var(--border-subtle)"
+                strokeWidth="1"
+              />
+            </svg>
+
+            <div className="relative z-10 grid grid-cols-5 h-16 items-center">
+              {MOBILE_NAV.map((item) => {
+                const active = isRouteActive(item.href);
+                const Icon = item.icon;
+                if (item.prominent) {
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      aria-label={item.label}
+                      aria-current={active ? "page" : undefined}
+                      className="self-start -mt-7 mx-auto w-14 h-14 rounded-full bg-brand hover:bg-brand-hover text-brand-fg shadow-[0_6px_18px_rgba(0,0,0,0.28)] flex items-center justify-center active:scale-95 transition-transform"
+                    >
+                      <Icon size={25} weight="fill" />
+                      <span className="sr-only">{item.label}</span>
+                    </Link>
+                  );
+                }
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
                     aria-label={item.label}
                     aria-current={active ? "page" : undefined}
-                    className="relative flex items-center justify-center -mt-5 active:scale-95 transition-transform"
+                    className={`relative h-16 pb-1 flex items-center justify-center transition-colors active:scale-95 ${
+                      active ? "text-brand" : "text-ink-muted"
+                    }`}
                   >
-                    <span
-                      className={`w-13 h-13 rounded-full border-4 border-canvas shadow-float flex items-center justify-center transition-colors ${
-                        active
-                          ? "bg-brand text-brand-fg"
-                          : "bg-brand text-brand-fg hover:bg-brand-hover"
-                      }`}
-                    >
-                      <Icon size={24} weight="fill" />
-                    </span>
+                    <Icon size={22} weight={active ? "fill" : "regular"} />
+                    {active && (
+                      <motion.span
+                        layoutId="mobile-nav-indicator"
+                        aria-hidden="true"
+                        className="absolute bottom-2 left-1/2 -translate-x-1/2 w-6 h-[2.5px] rounded-full bg-brand"
+                        transition={{ type: "spring", bounce: 0.15, duration: 0.35 }}
+                      />
+                    )}
                     <span className="sr-only">{item.label}</span>
                   </Link>
                 );
-              }
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-label={item.label}
-                  aria-current={active ? "page" : undefined}
-                  className={`relative min-h-[48px] flex items-center justify-center transition-colors active:scale-95 ${
-                    active ? "text-brand" : "text-ink-muted"
-                  }`}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="mobile-nav-indicator"
-                      aria-hidden="true"
-                      className="absolute top-0 inset-x-4 h-0.5 rounded-full bg-brand"
-                      transition={{ type: "spring", bounce: 0.15, duration: 0.35 }}
-                    />
-                  )}
-                  <Icon size={22} weight={active ? "fill" : "regular"} />
-                  <span className="sr-only">{item.label}</span>
-                </Link>
-              );
-            })}
+              })}
+            </div>
           </div>
         </nav>
       </div>

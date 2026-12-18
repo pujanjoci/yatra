@@ -260,7 +260,7 @@ export function TravelBookingClient() {
               setPage(1);
             }}
             aria-label="Swap origin and destination"
-            className="min-h-[44px] w-11 shrink-0 rounded-lg border border-line-strong bg-surface hover:bg-elevated flex items-center justify-center text-ink transition-colors cursor-pointer"
+            className="min-h-[44px] w-11 shrink-0 rounded-none border border-line-strong bg-surface hover:bg-elevated flex items-center justify-center text-ink transition-colors cursor-pointer"
           >
             <motion.span
               animate={{ rotate: swapCount * 180 }}
@@ -486,7 +486,7 @@ export function TravelBookingClient() {
           <div
             role="tablist"
             aria-label="Transport mode"
-            className="inline-flex items-center gap-1 p-1 rounded-lg bg-elevated"
+            className="inline-flex items-center gap-1 p-1 rounded-none bg-elevated"
           >
             <AnimatedBackground
               value={mode}
@@ -494,14 +494,14 @@ export function TravelBookingClient() {
                 setMode(id as "bus" | "flight");
                 setPage(1);
               }}
-              className="rounded-md bg-surface border border-line"
+              className="rounded-none bg-surface border border-line"
             >
               <button
                 data-id="bus"
                 type="button"
                 role="tab"
                 aria-selected={mode === "bus"}
-                className={`min-h-[38px] px-3.5 rounded-md text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors ${mode === "bus"
+                className={`min-h-[38px] px-3.5 rounded-none text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors ${mode === "bus"
                   ? "text-ink font-semibold"
                   : "text-ink-secondary hover:text-ink"
                   }`}
@@ -524,7 +524,7 @@ export function TravelBookingClient() {
                 type="button"
                 role="tab"
                 aria-selected={mode === "flight"}
-                className={`min-h-[38px] px-3.5 rounded-md text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors ${mode === "flight"
+                className={`min-h-[38px] px-3.5 rounded-none text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors ${mode === "flight"
                   ? "text-ink font-semibold"
                   : "text-ink-secondary hover:text-ink"
                   }`}

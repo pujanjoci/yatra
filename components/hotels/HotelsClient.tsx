@@ -381,7 +381,7 @@ export function HotelsClient() {
 
                     <Link
                       href={`/hotels/${hotel.slug}`}
-                      className="min-h-[40px] px-4 rounded-lg bg-brand hover:bg-brand-hover text-brand-fg text-sm font-medium inline-flex items-center whitespace-nowrap"
+                      className="min-h-[40px] px-4 rounded-none bg-brand hover:bg-brand-hover text-brand-fg text-sm font-medium inline-flex items-center whitespace-nowrap"
                     >
                       View rooms
                     </Link>

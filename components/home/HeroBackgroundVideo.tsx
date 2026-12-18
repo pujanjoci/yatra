@@ -67,7 +67,7 @@ export function HeroBackgroundVideo() {
     <>
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 overflow-hidden bg-slate-950 select-none"
+        className="pointer-events-none absolute inset-0 overflow-hidden bg-black select-none"
       >
         {HERO_VIDEOS.map((clip, idx) => {
           const isActive = idx === activeIndex;
@@ -129,13 +129,13 @@ export function HeroBackgroundVideo() {
         })}
 
         {/* Atmospheric scrim for reliable headline & search-bar contrast */}
-        <div className="absolute inset-0 bg-gradient-to-b from-slate-950/55 via-slate-950/35 to-slate-950/72" />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/35 to-black/75" />
       </div>
 
       {/* Subtle scene indicator & play/pause control */}
       <div className="absolute bottom-20 right-4 md:bottom-6 sm:right-6 z-20 flex items-center gap-2">
         <div
-          className="hidden sm:flex items-center gap-1.5 rounded-full bg-slate-950/45 border border-white/15 px-2.5 py-1 backdrop-blur-sm"
+          className="hidden sm:flex items-center gap-1.5 rounded-full bg-black/50 border border-white/15 px-2.5 py-1 backdrop-blur-sm"
           aria-label="Background video scene"
         >
           {HERO_VIDEOS.map((clip, idx) => (
@@ -160,7 +160,7 @@ export function HeroBackgroundVideo() {
           aria-label={
             isPaused ? "Play background video" : "Pause background video"
           }
-          className="h-8 w-8 rounded-full bg-slate-950/45 hover:bg-slate-950/70 border border-white/15 text-white/90 flex items-center justify-center backdrop-blur-sm transition-colors cursor-pointer"
+          className="h-8 w-8 rounded-full bg-black/50 hover:bg-black/75 border border-white/15 text-white/90 flex items-center justify-center backdrop-blur-sm transition-colors cursor-pointer"
         >
           {isPaused ? (
             <Play size={13} weight="fill" />

@@ -13,7 +13,7 @@ export function BrandMark({
       aria-hidden="true"
       style={{ width: size, height: size }}
       className={cn(
-        "rounded-lg bg-brand text-brand-fg inline-flex items-center justify-center shrink-0",
+        "rounded-sm bg-brand text-brand-fg inline-flex items-center justify-center shrink-0",
         className
       )}
     >
@@ -28,7 +28,7 @@ export function BrandMark({
           d="M3 18.5L9.5 8.5L14 14.5L16.8 11L21 18.5H3Z"
           fill="currentColor"
         />
-        <circle cx="17.5" cy="6.5" r="2.2" fill="#e07b5c" />
+        <circle cx="17.5" cy="6.5" r="2.2" fill="currentColor" opacity="0.88" />
       </svg>
     </span>
   );

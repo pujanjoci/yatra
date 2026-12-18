@@ -147,7 +147,7 @@ export function UnifiedSearchBar({
         <div
           role="tablist"
           aria-label="Booking type"
-          className="inline-flex items-center gap-1 p-1 rounded-full border border-line bg-elevated/85 overflow-x-auto no-scrollbar max-w-full"
+          className="inline-flex items-center gap-1 p-1 rounded-none border border-line bg-elevated/85 overflow-x-auto no-scrollbar max-w-full"
         >
           <AnimatedBackground
             value={mode}
@@ -155,7 +155,7 @@ export function UnifiedSearchBar({
               setMode(id as SearchMode);
               setErrorMsg(null);
             }}
-            className="rounded-full bg-surface border border-line-strong shadow-2xs"
+            className="rounded-none bg-surface border border-line-strong shadow-2xs"
           >
             {tabs.map((tab) => {
               const selected = mode === tab.id;
@@ -167,7 +167,7 @@ export function UnifiedSearchBar({
                   type="button"
                   role="tab"
                   aria-selected={selected}
-                  className={`min-h-[36px] px-3.5 rounded-full text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${selected
+                  className={`min-h-[36px] px-3.5 rounded-none text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${selected
                     ? "text-ink font-semibold"
                     : "text-ink-secondary hover:text-ink"
                     }`}
@@ -227,7 +227,7 @@ export function UnifiedSearchBar({
                       type="button"
                       onClick={handleSwapCities}
                       aria-label="Swap origin and destination"
-                      className="w-8 h-8 rounded-full border border-line bg-elevated/70 hover:bg-elevated hover:border-line-strong flex items-center justify-center text-ink-secondary hover:text-ink transition-colors cursor-pointer"
+                      className="w-8 h-8 rounded-none border border-line bg-elevated/70 hover:bg-elevated hover:border-line-strong flex items-center justify-center text-ink-secondary hover:text-ink transition-colors cursor-pointer"
                     >
                       <motion.span
                         animate={{ rotate: swapCount * 180 }}
@@ -303,7 +303,7 @@ export function UnifiedSearchBar({
                         onClick={() => adjustTravelers(-1)}
                         disabled={searchQuery.travelers <= 1}
                         aria-label="Decrease travelers"
-                        className="w-6 h-6 rounded-md border border-line bg-elevated/60 hover:border-brand disabled:opacity-35 flex items-center justify-center text-ink transition-colors cursor-pointer"
+                        className="w-6 h-6 rounded-none border border-line bg-elevated/60 hover:border-brand disabled:opacity-35 flex items-center justify-center text-ink transition-colors cursor-pointer"
                       >
                         <Minus size={11} weight="bold" />
                       </button>
@@ -315,7 +315,7 @@ export function UnifiedSearchBar({
                         onClick={() => adjustTravelers(1)}
                         disabled={searchQuery.travelers >= 6}
                         aria-label="Increase travelers"
-                        className="w-6 h-6 rounded-md border border-line bg-elevated/60 hover:border-brand disabled:opacity-35 flex items-center justify-center text-ink transition-colors cursor-pointer"
+                        className="w-6 h-6 rounded-none border border-line bg-elevated/60 hover:border-brand disabled:opacity-35 flex items-center justify-center text-ink transition-colors cursor-pointer"
                       >
                         <Plus size={11} weight="bold" />
                       </button>
@@ -325,7 +325,7 @@ export function UnifiedSearchBar({
                   <div className="sm:col-span-2 lg:col-span-1 lg:pl-2">
                     <button
                       type="submit"
-                      className="w-full min-h-[48px] px-5 rounded-lg bg-brand hover:bg-brand-hover active:scale-[0.98] text-brand-fg text-sm font-medium inline-flex items-center justify-center gap-2 whitespace-nowrap transition-[color,background-color,transform] duration-150 cursor-pointer"
+                      className="w-full min-h-[48px] px-5 rounded-none bg-brand hover:bg-brand-hover active:scale-[0.98] text-brand-fg text-sm font-medium inline-flex items-center justify-center gap-2 whitespace-nowrap transition-[color,background-color,transform] duration-150 cursor-pointer"
                     >
                       <span>{ctaLabel}</span>
                       <ArrowRight size={14} weight="bold" />
@@ -400,7 +400,7 @@ export function UnifiedSearchBar({
                   <div className="sm:col-span-2 lg:col-span-1 lg:pl-2">
                     <button
                       type="submit"
-                      className="w-full min-h-[48px] px-6 rounded-lg bg-brand hover:bg-brand-hover active:scale-[0.98] text-brand-fg text-sm font-medium inline-flex items-center justify-center gap-2 whitespace-nowrap transition-[color,background-color,transform] duration-150 cursor-pointer"
+                      className="w-full min-h-[48px] px-6 rounded-none bg-brand hover:bg-brand-hover active:scale-[0.98] text-brand-fg text-sm font-medium inline-flex items-center justify-center gap-2 whitespace-nowrap transition-[color,background-color,transform] duration-150 cursor-pointer"
                     >
                       <span>{ctaLabel}</span>
                       <ArrowRight size={14} weight="bold" />
@@ -483,7 +483,7 @@ export function UnifiedSearchBar({
                         onClick={() => adjustTravelers(-1)}
                         disabled={searchQuery.travelers <= 1}
                         aria-label="Decrease guests"
-                        className="w-6 h-6 rounded-md border border-line bg-elevated/60 hover:border-brand disabled:opacity-35 flex items-center justify-center text-ink transition-colors cursor-pointer"
+                        className="w-6 h-6 rounded-none border border-line bg-elevated/60 hover:border-brand disabled:opacity-35 flex items-center justify-center text-ink transition-colors cursor-pointer"
                       >
                         <Minus size={11} weight="bold" />
                       </button>
@@ -495,7 +495,7 @@ export function UnifiedSearchBar({
                         onClick={() => adjustTravelers(1)}
                         disabled={searchQuery.travelers >= 6}
                         aria-label="Increase guests"
-                        className="w-6 h-6 rounded-md border border-line bg-elevated/60 hover:border-brand disabled:opacity-35 flex items-center justify-center text-ink transition-colors cursor-pointer"
+                        className="w-6 h-6 rounded-none border border-line bg-elevated/60 hover:border-brand disabled:opacity-35 flex items-center justify-center text-ink transition-colors cursor-pointer"
                       >
                         <Plus size={11} weight="bold" />
                       </button>
@@ -505,7 +505,7 @@ export function UnifiedSearchBar({
                   <div className="sm:col-span-2 lg:col-span-1 lg:pl-2">
                     <button
                       type="submit"
-                      className="w-full min-h-[48px] px-5 rounded-lg bg-brand hover:bg-brand-hover active:scale-[0.98] text-brand-fg text-sm font-medium inline-flex items-center justify-center gap-2 whitespace-nowrap transition-[color,background-color,transform] duration-150 cursor-pointer"
+                      className="w-full min-h-[48px] px-5 rounded-none bg-brand hover:bg-brand-hover active:scale-[0.98] text-brand-fg text-sm font-medium inline-flex items-center justify-center gap-2 whitespace-nowrap transition-[color,background-color,transform] duration-150 cursor-pointer"
                     >
                       <span>{ctaLabel}</span>
                       <ArrowRight size={14} weight="bold" />
@@ -601,7 +601,7 @@ export function UnifiedSearchBar({
                   <div className="sm:col-span-2 lg:col-span-1 lg:pl-2">
                     <button
                       type="submit"
-                      className="w-full min-h-[48px] px-5 rounded-lg bg-brand hover:bg-brand-hover active:scale-[0.98] text-brand-fg text-sm font-medium inline-flex items-center justify-center gap-2 whitespace-nowrap transition-[color,background-color,transform] duration-150 cursor-pointer"
+                      className="w-full min-h-[48px] px-5 rounded-none bg-brand hover:bg-brand-hover active:scale-[0.98] text-brand-fg text-sm font-medium inline-flex items-center justify-center gap-2 whitespace-nowrap transition-[color,background-color,transform] duration-150 cursor-pointer"
                     >
                       <span>{ctaLabel}</span>
                       <ArrowRight size={14} weight="bold" />

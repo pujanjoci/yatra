@@ -215,7 +215,7 @@ export function HomeClient() {
   return (
     <div>
       {/* 1. Full-Viewport Nepal Hero with Looping Video & Booking Bar */}
-      <section className="relative overflow-hidden bg-slate-950 min-h-[calc(100dvh-4rem)] flex items-center pt-10 sm:pt-12 pb-24 md:pb-16">
+      <section className="relative overflow-hidden bg-black min-h-[calc(100dvh-4rem)] flex items-center pt-10 sm:pt-12 pb-24 md:pb-16">
         <HeroBackgroundVideo />
 
         <div className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 space-y-6 sm:space-y-10">
@@ -269,7 +269,7 @@ export function HomeClient() {
                     onClick={() => openMobileSearch(item.id)}
                     aria-label={item.label}
                     title={item.label}
-                    className="w-11 h-11 rounded-full bg-slate-950/55 border border-white/25 backdrop-blur-sm text-white hover:bg-slate-950/75 active:scale-95 flex items-center justify-center transition-transform cursor-pointer"
+                    className="w-11 h-11 rounded-full bg-black/55 border border-white/25 backdrop-blur-sm text-white hover:bg-black/75 active:scale-95 flex items-center justify-center transition-transform cursor-pointer"
                   >
                     <Icon size={19} weight="regular" />
                   </button>
@@ -308,7 +308,7 @@ export function HomeClient() {
             </h2>
             <Link
               href="/explore"
-              className="min-h-[38px] px-4 rounded-lg border border-line-strong bg-surface hover:border-brand text-xs font-medium text-ink inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+              className="min-h-[38px] px-4 rounded-none border border-line-strong bg-surface hover:border-brand text-xs font-medium text-ink inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
             >
               <span>All destinations</span>
               <ArrowRight size={13} />
@@ -390,7 +390,7 @@ export function HomeClient() {
             </div>
             <Link
               href="/helicopters"
-              className="min-h-[38px] px-4 rounded-lg border border-line-strong bg-surface hover:border-brand text-xs font-medium text-ink inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+              className="min-h-[38px] px-4 rounded-none border border-line-strong bg-surface hover:border-brand text-xs font-medium text-ink inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
             >
               <span>All charters</span>
               <ArrowRight size={13} />
@@ -439,7 +439,7 @@ export function HomeClient() {
                       {formatNpr(leadHeli.seatSharingPriceNpr)}
                     </span>
                   </div>
-                  <span className="min-h-[40px] px-4 rounded-lg bg-brand text-brand-fg text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
+                  <span className="min-h-[40px] px-4 rounded-none bg-brand text-brand-fg text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
                     <span>View charter</span>
                     <ArrowRight size={13} />
                   </span>
@@ -506,7 +506,7 @@ export function HomeClient() {
             </h2>
             <Link
               href="/hotels"
-              className="min-h-[38px] px-4 rounded-lg border border-line-strong bg-surface hover:border-brand text-xs font-medium text-ink inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+              className="min-h-[38px] px-4 rounded-none border border-line-strong bg-surface hover:border-brand text-xs font-medium text-ink inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
             >
               <span>Browse hotels</span>
               <ArrowRight size={13} />
@@ -581,7 +581,7 @@ export function HomeClient() {
             </h2>
             <Link
               href="/travel"
-              className="min-h-[38px] px-4 rounded-lg border border-line-strong bg-surface hover:border-brand text-xs font-medium text-ink inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+              className="min-h-[38px] px-4 rounded-none border border-line-strong bg-surface hover:border-brand text-xs font-medium text-ink inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
             >
               <span>All routes</span>
               <ArrowRight size={13} />
@@ -667,7 +667,7 @@ export function HomeClient() {
                   <div className="flex items-center gap-2 shrink-0">
                     <Link
                       href={`/travel?origin=${route.origin}&destination=${route.destination}&mode=bus`}
-                      className="min-h-[38px] px-3.5 rounded-lg border border-line-strong bg-surface hover:border-brand text-xs font-medium text-ink inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                      className="min-h-[38px] px-3.5 rounded-none border border-line-strong bg-surface hover:border-brand text-xs font-medium text-ink inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
                     >
                       <Bus size={14} className="text-brand" />
                       <span>Buses</span>
@@ -675,7 +675,7 @@ export function HomeClient() {
                     {route.flightFromNpr && (
                       <Link
                         href={`/travel?origin=${route.origin}&destination=${route.destination}&mode=flight`}
-                        className="min-h-[38px] px-3.5 rounded-lg border border-line-strong bg-surface hover:border-brand text-xs font-medium text-ink inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                        className="min-h-[38px] px-3.5 rounded-none border border-line-strong bg-surface hover:border-brand text-xs font-medium text-ink inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
                       >
                         <AirplaneTilt size={14} className="text-terracotta" />
                         <span>Flights</span>
@@ -698,7 +698,7 @@ export function HomeClient() {
             </h2>
             <Link
               href="/rentals"
-              className="min-h-[38px] px-4 rounded-lg border border-line-strong bg-surface hover:border-brand text-xs font-medium text-ink inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+              className="min-h-[38px] px-4 rounded-none border border-line-strong bg-surface hover:border-brand text-xs font-medium text-ink inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
             >
               <span>Full fleet</span>
               <ArrowRight size={13} />
