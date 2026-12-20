@@ -4,42 +4,54 @@ import React, {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
-  useSyncExternalStore,
+  useState,
 } from "react";
+import type {
+  AdminOverviewPayload,
+  CityId,
+  SafeUser,
+  UserRole,
+  VendorListing,
+} from "@/types";
 import {
-  SEEDED_USERS,
-  SEEDED_VENDOR_LISTINGS,
-  readSessionUser,
-  readUsers,
-  readVendorListings,
-  resetLocalAuthDb,
-  stripPassword,
-  writeSessionUser,
-  writeUsers,
-  writeVendorListings,
-  type AuthUser,
-  type SafeAuthUser,
-  type UserRole,
-  type VendorListing,
-} from "@/lib/services/localAuthDb";
-import type { CityId } from "@/lib/types";
+  fetchMe,
+  loginApi,
+  logoutApi,
+  registerApi,
+} from "@/lib/api/auth";
+import {
+  deleteAdminListingApi,
+  fetchAdminOverview,
+  resetAdminDbApi,
+  toggleAdminUserStatusApi,
+  updateAdminListingStatusApi,
+} from "@/lib/api/admin";
+import {
+  createVendorListingApi,
+  deleteVendorListingApi as deleteVendorListingEndpoint,
+  fetchVendorListings,
+} from "@/lib/api/vendor";
+import { ApiClientError } from "@/lib/api/client";
 
-interface AuthResult {
+export interface AuthResult {
   ok: boolean;
   error?: string;
-  user?: SafeAuthUser;
+  user?: SafeUser;
 }
 
-interface AuthSnapshot {
-  user: SafeAuthUser | null;
-  users: SafeAuthUser[];
+interface AuthContextValue {
+  user: SafeUser | null;
+  users: SafeUser[];
   vendorListings: VendorListing[];
+  adminStats: AdminOverviewPayload["stats"] | null;
   isHydrated: boolean;
-}
-
-interface AuthContextValue extends AuthSnapshot {
-  login: (email: string, password: string, expectedRole?: UserRole) => AuthResult;
+  login: (
+    email: string,
+    password: string,
+    expectedRole?: UserRole
+  ) => Promise<AuthResult>;
   register: (payload: {
     name: string;
     email: string;
@@ -48,9 +60,9 @@ interface AuthContextValue extends AuthSnapshot {
     phone?: string;
     companyName?: string;
     vendorCategory?: "hotel" | "bus" | "helicopter" | "vehicle";
-  }) => AuthResult;
-  quickDemoLogin: (role: UserRole) => AuthResult;
-  logout: () => void;
+  }) => Promise<AuthResult>;
+  quickDemoLogin: (role: UserRole) => Promise<AuthResult>;
+  logout: () => Promise<void>;
   addVendorListing: (payload: {
     type: VendorListing["type"];
     title: string;
@@ -58,110 +70,115 @@ interface AuthContextValue extends AuthSnapshot {
     priceNpr: number;
     capacityLabel: string;
     summary: string;
-  }) => VendorListing | null;
+  }) => Promise<VendorListing | null>;
   updateListingStatus: (
     listingId: string,
     status: VendorListing["status"]
-  ) => void;
-  deleteVendorListing: (listingId: string) => void;
-  toggleUserStatus: (userId: string) => void;
-  resetAuthData: () => void;
+  ) => Promise<void>;
+  deleteVendorListing: (listingId: string) => Promise<void>;
+  toggleUserStatus: (userId: string) => Promise<void>;
+  resetAuthData: () => Promise<void>;
 }
 
-const SERVER_SNAPSHOT: AuthSnapshot = {
-  user: null,
-  users: SEEDED_USERS.map(stripPassword),
-  vendorListings: SEEDED_VENDOR_LISTINGS,
-  isHydrated: false,
+const DEMO_CREDENTIALS: Record<UserRole, { email: string; password: string }> = {
+  customer: { email: "customer@yatra.np", password: "password123" },
+  vendor: { email: "vendor@yatra.np", password: "password123" },
+  admin: { email: "admin@yatra.np", password: "password123" },
 };
-
-let cachedClientSnapshot: AuthSnapshot | null = null;
-const listeners = new Set<() => void>();
-
-function buildClientSnapshot(): AuthSnapshot {
-  return {
-    user: readSessionUser(),
-    users: readUsers().map(stripPassword),
-    vendorListings: readVendorListings(),
-    isHydrated: true,
-  };
-}
-
-function getClientSnapshot(): AuthSnapshot {
-  if (!cachedClientSnapshot) {
-    cachedClientSnapshot = buildClientSnapshot();
-  }
-  return cachedClientSnapshot;
-}
-
-function notifyAuthStore(): void {
-  cachedClientSnapshot = buildClientSnapshot();
-  for (const listener of listeners) {
-    listener();
-  }
-}
-
-function subscribeAuthStore(callback: () => void): () => void {
-  listeners.add(callback);
-  const onStorage = () => {
-    cachedClientSnapshot = buildClientSnapshot();
-    callback();
-  };
-  if (typeof window !== "undefined") {
-    window.addEventListener("storage", onStorage);
-  }
-  return () => {
-    listeners.delete(callback);
-    if (typeof window !== "undefined") {
-      window.removeEventListener("storage", onStorage);
-    }
-  };
-}
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const snapshot = useSyncExternalStore(
-    subscribeAuthStore,
-    getClientSnapshot,
-    () => SERVER_SNAPSHOT
-  );
+  const [user, setUser] = useState<SafeUser | null>(null);
+  const [users, setUsers] = useState<SafeUser[]>([]);
+  const [vendorListings, setVendorListings] = useState<VendorListing[]>([]);
+  const [adminStats, setAdminStats] = useState<
+    AdminOverviewPayload["stats"] | null
+  >(null);
+  const [isHydrated, setIsHydrated] = useState(false);
+
+  const refreshRoleData = useCallback(async (activeUser: SafeUser | null) => {
+    if (!activeUser) {
+      setUsers([]);
+      setVendorListings([]);
+      setAdminStats(null);
+      return;
+    }
+
+    if (activeUser.role === "admin") {
+      try {
+        const overview = await fetchAdminOverview();
+        setUsers(overview.users);
+        setVendorListings(overview.vendorListings);
+        setAdminStats(overview.stats);
+      } catch {
+        // Ignore if session expired mid-flight
+      }
+      return;
+    }
+
+    if (activeUser.role === "vendor") {
+      try {
+        const listings = await fetchVendorListings();
+        setVendorListings(listings);
+        setUsers([]);
+        setAdminStats(null);
+      } catch {
+        // Ignore
+      }
+      return;
+    }
+
+    setUsers([]);
+    setVendorListings([]);
+    setAdminStats(null);
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchMe(controller.signal)
+      .then(async ({ user: me }) => {
+        if (controller.signal.aborted) return;
+        setUser(me);
+        await refreshRoleData(me);
+        if (!controller.signal.aborted) {
+          setIsHydrated(true);
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setIsHydrated(true);
+        }
+      });
+    return () => controller.abort();
+  }, [refreshRoleData]);
 
   const login = useCallback(
-    (email: string, password: string, expectedRole?: UserRole): AuthResult => {
-      const normalized = email.trim().toLowerCase();
-      const currentUsers = readUsers();
-      const match = currentUsers.find(
-        (u) => u.email.toLowerCase() === normalized
-      );
-
-      if (!match || match.password !== password) {
-        return { ok: false, error: "Invalid email or password." };
+    async (
+      email: string,
+      password: string,
+      expectedRole?: UserRole
+    ): Promise<AuthResult> => {
+      try {
+        const { user: loggedIn } = await loginApi({
+          email,
+          password,
+          expectedRole,
+        });
+        setUser(loggedIn);
+        await refreshRoleData(loggedIn);
+        return { ok: true, user: loggedIn };
+      } catch (err) {
+        const message =
+          err instanceof ApiClientError ? err.message : "Sign in failed.";
+        return { ok: false, error: message };
       }
-
-      if (expectedRole && match.role !== expectedRole) {
-        return {
-          ok: false,
-          error: `This account is registered as a ${match.role}. Switch tabs to sign in.`,
-        };
-      }
-
-      if (match.status === "suspended") {
-        return {
-          ok: false,
-          error: "This account is currently suspended by an administrator.",
-        };
-      }
-
-      writeSessionUser(match.id);
-      notifyAuthStore();
-      return { ok: true, user: stripPassword(match) };
     },
-    []
+    [refreshRoleData]
   );
 
   const register = useCallback(
-    (payload: {
+    async (payload: {
       name: string;
       email: string;
       password: string;
@@ -169,151 +186,132 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       phone?: string;
       companyName?: string;
       vendorCategory?: "hotel" | "bus" | "helicopter" | "vehicle";
-    }): AuthResult => {
-      const normalized = payload.email.trim().toLowerCase();
-      if (!payload.name.trim() || !normalized || payload.password.length < 6) {
-        return {
-          ok: false,
-          error:
-            "Enter your name, valid email, and a password (min 6 characters).",
-        };
+    }): Promise<AuthResult> => {
+      try {
+        const { user: created } = await registerApi(payload);
+        setUser(created);
+        await refreshRoleData(created);
+        return { ok: true, user: created };
+      } catch (err) {
+        const message =
+          err instanceof ApiClientError
+            ? err.message
+            : "Could not create account.";
+        return { ok: false, error: message };
       }
-
-      const currentUsers = readUsers();
-      if (currentUsers.some((u) => u.email.toLowerCase() === normalized)) {
-        return {
-          ok: false,
-          error: "An account with this email already exists in local storage.",
-        };
-      }
-
-      const newUser: AuthUser = {
-        id: `usr-${payload.role}-${Date.now()}`,
-        name: payload.name.trim(),
-        email: normalized,
-        password: payload.password,
-        role: payload.role,
-        phone: payload.phone?.trim() || undefined,
-        companyName:
-          payload.role === "vendor"
-            ? payload.companyName?.trim() || `${payload.name.trim()} Travels`
-            : undefined,
-        vendorCategory:
-          payload.role === "vendor"
-            ? payload.vendorCategory ?? "hotel"
-            : undefined,
-        status: "active",
-        createdAt: new Date().toISOString().slice(0, 10),
-      };
-
-      writeUsers([newUser, ...currentUsers]);
-      writeSessionUser(newUser.id);
-      notifyAuthStore();
-      return { ok: true, user: stripPassword(newUser) };
     },
-    []
+    [refreshRoleData]
   );
 
-  const quickDemoLogin = useCallback((role: UserRole): AuthResult => {
-    const currentUsers = readUsers();
-    const target = currentUsers.find(
-      (u) => u.role === role && u.status === "active"
-    );
-    if (!target) {
-      return {
-        ok: false,
-        error: `No active ${role} account found.`,
-      };
-    }
-    writeSessionUser(target.id);
-    notifyAuthStore();
-    return { ok: true, user: stripPassword(target) };
-  }, []);
+  const quickDemoLogin = useCallback(
+    async (role: UserRole): Promise<AuthResult> => {
+      const creds = DEMO_CREDENTIALS[role];
+      return login(creds.email, creds.password, role);
+    },
+    [login]
+  );
 
-  const logout = useCallback(() => {
-    writeSessionUser(null);
-    notifyAuthStore();
+  const logout = useCallback(async () => {
+    try {
+      await logoutApi();
+    } finally {
+      setUser(null);
+      setUsers([]);
+      setVendorListings([]);
+      setAdminStats(null);
+    }
   }, []);
 
   const addVendorListing = useCallback(
-    (payload: {
+    async (payload: {
       type: VendorListing["type"];
       title: string;
       city: CityId;
       priceNpr: number;
       capacityLabel: string;
       summary: string;
-    }): VendorListing | null => {
-      const currentUser = readSessionUser();
-      if (
-        !currentUser ||
-        (currentUser.role !== "vendor" && currentUser.role !== "admin")
-      ) {
+    }): Promise<VendorListing | null> => {
+      if (!user || (user.role !== "vendor" && user.role !== "admin")) {
         return null;
       }
-      const next: VendorListing = {
-        id: `vl-${Date.now()}`,
-        vendorId: currentUser.id,
-        vendorName: currentUser.companyName ?? currentUser.name,
-        type: payload.type,
-        title: payload.title.trim(),
-        city: payload.city,
-        priceNpr: Math.max(0, Math.round(payload.priceNpr)),
-        capacityLabel: payload.capacityLabel.trim() || "Standard",
-        summary: payload.summary.trim(),
-        status: currentUser.role === "admin" ? "approved" : "pending",
-        createdAt: new Date().toISOString().slice(0, 10),
-      };
-      const existing = readVendorListings();
-      writeVendorListings([next, ...existing]);
-      notifyAuthStore();
-      return next;
+      try {
+        const created = await createVendorListingApi(payload);
+        setVendorListings((prev) => [created, ...prev]);
+        return created;
+      } catch {
+        return null;
+      }
     },
-    []
+    [user]
   );
 
   const updateListingStatus = useCallback(
-    (listingId: string, status: VendorListing["status"]) => {
-      const updated = readVendorListings().map((item) =>
-        item.id === listingId ? { ...item, status } : item
-      );
-      writeVendorListings(updated);
-      notifyAuthStore();
+    async (listingId: string, status: VendorListing["status"]) => {
+      try {
+        const updated = await updateAdminListingStatusApi(listingId, status);
+        setVendorListings((prev) =>
+          prev.map((item) => (item.id === listingId ? updated : item))
+        );
+      } catch {
+        // Ignore unauthorized errors
+      }
     },
     []
   );
 
-  const deleteVendorListing = useCallback((listingId: string) => {
-    const updated = readVendorListings().filter(
-      (item) => item.id !== listingId
-    );
-    writeVendorListings(updated);
-    notifyAuthStore();
-  }, []);
+  const deleteVendorListing = useCallback(
+    async (listingId: string) => {
+      try {
+        if (user?.role === "admin") {
+          await deleteAdminListingApi(listingId);
+        } else {
+          await deleteVendorListingEndpoint(listingId);
+        }
+        setVendorListings((prev) =>
+          prev.filter((item) => item.id !== listingId)
+        );
+      } catch {
+        // Ignore unauthorized errors
+      }
+    },
+    [user]
+  );
 
-  const toggleUserStatus = useCallback((userId: string) => {
-    const updated = readUsers().map((u) => {
-      if (u.id !== userId || u.role === "admin") return u;
-      return {
-        ...u,
-        status:
-          u.status === "active"
-            ? ("suspended" as const)
-            : ("active" as const),
-      };
-    });
-    writeUsers(updated);
-    notifyAuthStore();
-  }, []);
+  const toggleUserStatus = useCallback(
+    async (userId: string) => {
+      const target = users.find((u) => u.id === userId);
+      if (!target || target.role === "admin") return;
+      const nextStatus = target.status === "active" ? "suspended" : "active";
+      try {
+        const updated = await toggleAdminUserStatusApi(userId, nextStatus);
+        setUsers((prev) =>
+          prev.map((u) => (u.id === userId ? updated : u))
+        );
+      } catch {
+        // Ignore unauthorized errors
+      }
+    },
+    [users]
+  );
 
-  const resetAuthData = useCallback(() => {
-    resetLocalAuthDb();
-    notifyAuthStore();
+  const resetAuthData = useCallback(async () => {
+    try {
+      const overview = await resetAdminDbApi();
+      setUsers(overview.users);
+      setVendorListings(overview.vendorListings);
+      setAdminStats(overview.stats);
+    } catch {
+      // Ignore unauthorized errors
+    }
   }, []);
 
   const value = useMemo<AuthContextValue>(
     () => ({
-      ...snapshot,
+      user,
+      users,
+      vendorListings,
+      adminStats,
+      isHydrated,
       login,
       register,
       quickDemoLogin,
@@ -325,7 +323,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       resetAuthData,
     }),
     [
-      snapshot,
+      user,
+      users,
+      vendorListings,
+      adminStats,
+      isHydrated,
       login,
       register,
       quickDemoLogin,

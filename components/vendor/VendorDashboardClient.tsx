@@ -14,10 +14,9 @@ import {
 } from "@phosphor-icons/react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useTrip } from "@/components/providers/TripProvider";
-import { CITIES, CITY_LIST } from "@/lib/data/cities";
+import { getCityName, useCities } from "@/lib/api/cities";
 import { formatNpr } from "@/lib/services/travelService";
-import type { CityId } from "@/lib/types";
-import type { VendorListing } from "@/lib/services/localAuthDb";
+import type { CityId, VendorListing } from "@/types";
 import {
   BottomSheetModal,
   Button,
@@ -38,6 +37,9 @@ export function VendorDashboardClient() {
     logout,
   } = useAuth();
   const { trips } = useTrip();
+  const { data: citiesData } = useCities();
+  const cityList = citiesData?.list ?? [];
+  const citiesMap = citiesData?.cities;
 
   const [createOpen, setCreateOpen] = useState(false);
   const [type, setType] = useState<VendorListing["type"]>("hotel");
@@ -82,10 +84,10 @@ export function VendorDashboardClient() {
     return { count, totalNpr };
   }, [trips]);
 
-  const handleCreate = (e: React.FormEvent) => {
+  const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !summary.trim()) return;
-    const created = addVendorListing({
+    const created = await addVendorListing({
       type,
       title,
       city,
@@ -257,7 +259,7 @@ export function VendorDashboardClient() {
                     <span className="capitalize font-medium text-terracotta">
                       {item.type}
                     </span>
-                    <span className="text-ink-muted">{CITIES[item.city].name}</span>
+                    <span className="text-ink-muted">{getCityName(citiesMap, item.city)}</span>
                     <span
                       className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-medium ${
                         item.status === "approved"
@@ -338,7 +340,7 @@ export function VendorDashboardClient() {
                 onChange={(e) => setCity(e.target.value as CityId)}
                 className={fieldInputClass}
               >
-                {CITY_LIST.map((c) => (
+                {cityList.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
                   </option>

@@ -13,9 +13,9 @@ import {
 } from "@phosphor-icons/react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useTrip } from "@/components/providers/TripProvider";
-import { CITIES } from "@/lib/data/cities";
+import { getCityName, useCities } from "@/lib/api/cities";
 import { formatNpr } from "@/lib/services/travelService";
-import type { UserRole } from "@/lib/services/localAuthDb";
+import type { UserRole } from "@/types";
 import { Button, EmptyState, FilterChip } from "@/components/ui/primitives";
 import { AnimatedNumber } from "@/components/motion-primitives/animated-number";
 
@@ -24,6 +24,7 @@ export function AdminDashboardClient() {
     user,
     users,
     vendorListings,
+    adminStats,
     isHydrated,
     quickDemoLogin,
     logout,
@@ -33,6 +34,8 @@ export function AdminDashboardClient() {
     resetAuthData,
   } = useAuth();
   const { trips } = useTrip();
+  const { data: citiesData } = useCities();
+  const citiesMap = citiesData?.cities;
 
   const [roleFilter, setRoleFilter] = useState<"all" | UserRole>("all");
 
@@ -50,8 +53,11 @@ export function AdminDashboardClient() {
       bookings += items.length;
       revenue += items.reduce((sum, item) => sum + item.totalPriceNpr, 0);
     }
-    return { bookings, revenue };
-  }, [trips]);
+    return {
+      bookings: adminStats ? adminStats.totalBookings : bookings,
+      revenue: adminStats ? adminStats.grossBookingValueNpr : revenue,
+    };
+  }, [trips, adminStats]);
 
   const filteredUsers = useMemo(() => {
     if (roleFilter === "all") return users;
@@ -187,7 +193,7 @@ export function AdminDashboardClient() {
                       {item.type}
                     </span>
                     <span className="text-ink-muted">
-                      {item.vendorName}, {CITIES[item.city].name}
+                      {item.vendorName}, {getCityName(citiesMap, item.city)}
                     </span>
                     <span
                       className={`px-2 py-0.5 rounded-md font-medium capitalize ${

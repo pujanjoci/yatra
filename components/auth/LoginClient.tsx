@@ -11,7 +11,7 @@ import {
   User,
 } from "@phosphor-icons/react";
 import { useAuth } from "@/components/providers/AuthProvider";
-import type { UserRole } from "@/lib/services/localAuthDb";
+import type { UserRole } from "@/types";
 import { AnimatedBackground } from "@/components/motion-primitives/animated-background";
 import {
   Button,
@@ -89,12 +89,12 @@ export function LoginClient() {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
 
     if (mode === "login") {
-      const res = login(email, password, role);
+      const res = await login(email, password, role);
       if (!res.ok) {
         setErrorMsg(res.error ?? "Sign in failed.");
         return;
@@ -103,7 +103,7 @@ export function LoginClient() {
       return;
     }
 
-    const res = register({
+    const res = await register({
       name,
       email,
       password,
@@ -119,9 +119,9 @@ export function LoginClient() {
     router.push(activeMeta.redirect);
   };
 
-  const handleQuickDemo = (targetRole: UserRole) => {
+  const handleQuickDemo = async (targetRole: UserRole) => {
     setErrorMsg(null);
-    const res = quickDemoLogin(targetRole);
+    const res = await quickDemoLogin(targetRole);
     if (!res.ok) {
       setErrorMsg(res.error ?? "Sign in failed.");
       return;
