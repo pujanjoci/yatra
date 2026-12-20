@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -22,11 +22,13 @@ import {
 import { HeroBackgroundVideo } from "@/components/home/HeroBackgroundVideo";
 import { BottomSheetModal } from "@/components/ui/primitives";
 import { useTrip } from "@/components/providers/TripProvider";
-import { CITIES } from "@/lib/data/cities";
-import { CITY_MEDIA, ROUTE_MEDIA } from "@/lib/config/media";
-import { HOTELS } from "@/lib/data/hotels";
-import { DESTINATION_PLACES } from "@/lib/data/destinations";
-import { HELICOPTER_TOURS, VEHICLE_RENTALS } from "@/lib/data/expeditions";
+import { getCityName, useCities } from "@/lib/api/cities";
+import { fetchHotels } from "@/lib/api/hotels";
+import { fetchHelicopters } from "@/lib/api/helicopters";
+import { fetchRentals } from "@/lib/api/rentals";
+import { fetchDestinations } from "@/lib/api/destinations";
+import { useApiQuery } from "@/lib/api/useApiQuery";
+import { CITY_MEDIA, HELICOPTER_MEDIA, ROUTE_MEDIA } from "@/lib/config/media";
 import { formatDuration, formatNpr } from "@/lib/services/travelService";
 import type { CityId } from "@/lib/types";
 
@@ -86,131 +88,159 @@ const POPULAR_ROUTES: {
     },
   ];
 
-const FEATURED_DESTINATIONS: {
-  id: string;
-  name: string;
-  region: string;
-  elevation: string;
-  summary: string;
-  season: string;
-  image: string;
-  alt: string;
-  href: string;
-  meta: string;
-  spanClass: string;
-  horizontal?: boolean;
-}[] = [
-    {
-      id: "kathmandu",
-      name: CITIES.kathmandu.name,
-      region: CITIES.kathmandu.region,
-      elevation: `${CITIES.kathmandu.elevationMeters.toLocaleString()} m`,
-      summary: CITIES.kathmandu.tagline,
-      season: CITIES.kathmandu.bestSeason,
-      image: CITY_MEDIA.kathmandu.src,
-      alt: CITY_MEDIA.kathmandu.alt,
-      href: "/explore?city=kathmandu",
-      meta: `${DESTINATION_PLACES.filter((p) => p.city === "kathmandu").length} places`,
-      spanClass: "lg:col-span-7",
-    },
-    {
-      id: "pokhara",
-      name: CITIES.pokhara.name,
-      region: CITIES.pokhara.region,
-      elevation: `${CITIES.pokhara.elevationMeters.toLocaleString()} m`,
-      summary: CITIES.pokhara.tagline,
-      season: CITIES.pokhara.bestSeason,
-      image: CITY_MEDIA.pokhara.src,
-      alt: CITY_MEDIA.pokhara.alt,
-      href: "/explore?city=pokhara",
-      meta: `${DESTINATION_PLACES.filter((p) => p.city === "pokhara").length} places`,
-      spanClass: "lg:col-span-5",
-    },
-    {
-      id: "everest-khumbu",
-      name: "Everest & Khumbu",
-      region: "Solukhumbu",
-      elevation: "5,364 m",
-      summary: "High-altitude helicopter flights over Lukla, Syangboche, and Kala Patthar",
-      season: "Oct - Dec, Mar - May",
-      image: HELICOPTER_TOURS[0].image,
-      alt: "High-altitude Himalayan peaks along the Everest and Khumbu corridor",
-      href: `/helicopters/${HELICOPTER_TOURS[0].slug}`,
-      meta: "Air charter",
-      spanClass: "lg:col-span-4",
-    },
-    {
-      id: "mustang",
-      name: CITIES.mustang.name,
-      region: CITIES.mustang.region,
-      elevation: `${CITIES.mustang.elevationMeters.toLocaleString()} m`,
-      summary: CITIES.mustang.tagline,
-      season: CITIES.mustang.bestSeason,
-      image: CITY_MEDIA.mustang.src,
-      alt: CITY_MEDIA.mustang.alt,
-      href: "/explore?city=mustang",
-      meta: `${DESTINATION_PLACES.filter((p) => p.city === "mustang").length} places`,
-      spanClass: "lg:col-span-4",
-    },
-    {
-      id: "chitwan",
-      name: CITIES.chitwan.name,
-      region: CITIES.chitwan.region,
-      elevation: `${CITIES.chitwan.elevationMeters.toLocaleString()} m`,
-      summary: CITIES.chitwan.tagline,
-      season: CITIES.chitwan.bestSeason,
-      image: CITY_MEDIA.chitwan.src,
-      alt: CITY_MEDIA.chitwan.alt,
-      href: "/explore?city=chitwan",
-      meta: `${DESTINATION_PLACES.filter((p) => p.city === "chitwan").length} places`,
-      spanClass: "lg:col-span-4",
-    },
-    {
-      id: "nagarkot",
-      name: CITIES.nagarkot.name,
-      region: CITIES.nagarkot.region,
-      elevation: `${CITIES.nagarkot.elevationMeters.toLocaleString()} m`,
-      summary: CITIES.nagarkot.tagline,
-      season: CITIES.nagarkot.bestSeason,
-      image: CITY_MEDIA.nagarkot.src,
-      alt: CITY_MEDIA.nagarkot.alt,
-      href: "/explore?city=nagarkot",
-      meta: `${DESTINATION_PLACES.filter((p) => p.city === "nagarkot").length} places`,
-      spanClass: "lg:col-span-6",
-      horizontal: true,
-    },
-    {
-      id: "lumbini",
-      name: CITIES.lumbini.name,
-      region: CITIES.lumbini.region,
-      elevation: `${CITIES.lumbini.elevationMeters.toLocaleString()} m`,
-      summary: CITIES.lumbini.tagline,
-      season: CITIES.lumbini.bestSeason,
-      image: CITY_MEDIA.lumbini.src,
-      alt: CITY_MEDIA.lumbini.alt,
-      href: "/explore?city=lumbini",
-      meta: `${DESTINATION_PLACES.filter((p) => p.city === "lumbini").length} places`,
-      spanClass: "lg:col-span-6",
-      horizontal: true,
-    },
-  ];
-
 export function HomeClient() {
   const { searchQuery } = useTrip();
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [mobileSearchMode, setMobileSearchMode] = useState<SearchMode>("bus");
+
+  const { data: citiesData } = useCities();
+  const citiesMap = citiesData?.cities;
+  const { data: hotelsData } = useApiQuery("home:hotels", (signal) =>
+    fetchHotels({ pageSize: 12 }, signal)
+  );
+  const { data: heliData } = useApiQuery("home:helicopters", (signal) =>
+    fetchHelicopters({ pageSize: 8 }, signal)
+  );
+  const { data: rentalsData } = useApiQuery("home:rentals", (signal) =>
+    fetchRentals({ pageSize: 8 }, signal)
+  );
+  const { data: destinationsData } = useApiQuery("home:destinations", (signal) =>
+    fetchDestinations({}, signal)
+  );
 
   const openMobileSearch = (mode: SearchMode) => {
     setMobileSearchMode(mode);
     setMobileSearchOpen(true);
   };
 
-  const leadHeli = HELICOPTER_TOURS[0];
-  const companionHelis = HELICOPTER_TOURS.slice(1, 3);
-  const featuredHotels = [HOTELS[0], HOTELS[3], HOTELS[4], HOTELS[7]].filter(
+  const helicopters = useMemo(() => heliData?.items ?? [], [heliData]);
+  const hotels = hotelsData?.items ?? [];
+  const rentals = rentalsData?.items ?? [];
+  const places = useMemo(() => destinationsData?.places ?? [], [destinationsData]);
+
+  const featuredDestinations = useMemo(() => {
+    const cityInfo = (id: CityId) => citiesMap?.[id];
+    const placeCount = (id: CityId) =>
+      places.filter((p) => p.city === id).length;
+    const firstHeli = helicopters[0];
+
+    return [
+      {
+        id: "kathmandu",
+        name: getCityName(citiesMap, "kathmandu"),
+        region: cityInfo("kathmandu")?.region ?? "Kathmandu Valley",
+        elevation: `${(cityInfo("kathmandu")?.elevationMeters ?? 1400).toLocaleString()} m`,
+        summary:
+          cityInfo("kathmandu")?.tagline ??
+          "Durbar squares, Buddhist stupas, markets, and valley neighborhoods",
+        season: cityInfo("kathmandu")?.bestSeason ?? "Oct - Dec, Mar - May",
+        image: CITY_MEDIA.kathmandu.src,
+        alt: CITY_MEDIA.kathmandu.alt,
+        href: "/explore?city=kathmandu",
+        meta: `${placeCount("kathmandu")} places`,
+        spanClass: "lg:col-span-7",
+      },
+      {
+        id: "pokhara",
+        name: getCityName(citiesMap, "pokhara"),
+        region: cityInfo("pokhara")?.region ?? "Gandaki",
+        elevation: `${(cityInfo("pokhara")?.elevationMeters ?? 822).toLocaleString()} m`,
+        summary:
+          cityInfo("pokhara")?.tagline ??
+          "Phewa Lake, Sarangkot viewpoints, and Annapurna trailheads",
+        season: cityInfo("pokhara")?.bestSeason ?? "Sep - May",
+        image: CITY_MEDIA.pokhara.src,
+        alt: CITY_MEDIA.pokhara.alt,
+        href: "/explore?city=pokhara",
+        meta: `${placeCount("pokhara")} places`,
+        spanClass: "lg:col-span-5",
+      },
+      {
+        id: "everest-khumbu",
+        name: "Everest & Khumbu",
+        region: "Solukhumbu",
+        elevation: "5,364 m",
+        summary:
+          "High-altitude helicopter flights over Lukla, Syangboche, and Kala Patthar",
+        season: "Oct - Dec, Mar - May",
+        image:
+          firstHeli?.image ?? HELICOPTER_MEDIA["heli-everest-flyover"].src,
+        alt: "High-altitude Himalayan peaks along the Everest and Khumbu corridor",
+        href: `/helicopters/${firstHeli?.slug ?? "everest-base-camp-kala-patthar"}`,
+        meta: "Air charter",
+        spanClass: "lg:col-span-4",
+      },
+      {
+        id: "mustang",
+        name: getCityName(citiesMap, "mustang"),
+        region: cityInfo("mustang")?.region ?? "Trans-Himalayan",
+        elevation: `${(cityInfo("mustang")?.elevationMeters ?? 2743).toLocaleString()} m`,
+        summary:
+          cityInfo("mustang")?.tagline ??
+          "Kali Gandaki canyon, Muktinath, and Lo Manthang trails",
+        season: cityInfo("mustang")?.bestSeason ?? "Apr - Nov",
+        image: CITY_MEDIA.mustang.src,
+        alt: CITY_MEDIA.mustang.alt,
+        href: "/explore?city=mustang",
+        meta: `${placeCount("mustang")} places`,
+        spanClass: "lg:col-span-4",
+      },
+      {
+        id: "chitwan",
+        name: getCityName(citiesMap, "chitwan"),
+        region: cityInfo("chitwan")?.region ?? "Terai",
+        elevation: `${(cityInfo("chitwan")?.elevationMeters ?? 150).toLocaleString()} m`,
+        summary:
+          cityInfo("chitwan")?.tagline ??
+          "Chitwan National Park, Rapti River canoeing, and Sauraha",
+        season: cityInfo("chitwan")?.bestSeason ?? "Oct - Mar",
+        image: CITY_MEDIA.chitwan.src,
+        alt: CITY_MEDIA.chitwan.alt,
+        href: "/explore?city=chitwan",
+        meta: `${placeCount("chitwan")} places`,
+        spanClass: "lg:col-span-4",
+      },
+      {
+        id: "nagarkot",
+        name: getCityName(citiesMap, "nagarkot"),
+        region: cityInfo("nagarkot")?.region ?? "Bagmati Ridge",
+        elevation: `${(cityInfo("nagarkot")?.elevationMeters ?? 2175).toLocaleString()} m`,
+        summary:
+          cityInfo("nagarkot")?.tagline ??
+          "Himalayan sunrise ridge and forest walking trails",
+        season: cityInfo("nagarkot")?.bestSeason ?? "Oct - Apr",
+        image: CITY_MEDIA.nagarkot.src,
+        alt: CITY_MEDIA.nagarkot.alt,
+        href: "/explore?city=nagarkot",
+        meta: `${placeCount("nagarkot")} places`,
+        spanClass: "lg:col-span-6",
+        horizontal: true,
+      },
+      {
+        id: "lumbini",
+        name: getCityName(citiesMap, "lumbini"),
+        region: cityInfo("lumbini")?.region ?? "Rupandehi",
+        elevation: `${(cityInfo("lumbini")?.elevationMeters ?? 150).toLocaleString()} m`,
+        summary:
+          cityInfo("lumbini")?.tagline ??
+          "Maya Devi Temple, Ashoka Pillar, and monastic zone",
+        season: cityInfo("lumbini")?.bestSeason ?? "Oct - Mar",
+        image: CITY_MEDIA.lumbini.src,
+        alt: CITY_MEDIA.lumbini.alt,
+        href: "/explore?city=lumbini",
+        meta: `${placeCount("lumbini")} places`,
+        spanClass: "lg:col-span-6",
+        horizontal: true,
+      },
+    ];
+  }, [citiesMap, helicopters, places]);
+
+  const leadHeli = helicopters[0];
+  const companionHelis = helicopters.slice(1, 3);
+  const featuredHotels = [hotels[0], hotels[3], hotels[4], hotels[7]].filter(
     Boolean
   );
-  const featuredVehicles = VEHICLE_RENTALS.slice(0, 4);
+  const featuredVehicles = rentals.slice(0, 4);
 
   return (
     <div>
@@ -240,8 +270,8 @@ export function HomeClient() {
                   <MagnifyingGlass size={15} weight="bold" />
                 </span>
                 <span className="text-sm font-medium text-ink truncate">
-                  {CITIES[searchQuery.origin].name} to{" "}
-                  {CITIES[searchQuery.destination].name}
+                  {getCityName(citiesMap, searchQuery.origin)} to{" "}
+                  {getCityName(citiesMap, searchQuery.destination)}
                 </span>
               </span>
               <ArrowRight size={15} className="text-ink-secondary shrink-0" />
@@ -316,7 +346,7 @@ export function HomeClient() {
           </div>
 
           <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 pb-2 -mx-4 px-4 no-scrollbar sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-12 sm:gap-5">
-            {FEATURED_DESTINATIONS.map((dest) => (
+            {featuredDestinations.map((dest) => (
               <Link
                 key={dest.id}
                 href={dest.href}
@@ -399,6 +429,7 @@ export function HomeClient() {
 
           <div className="space-y-5">
             {/* Lead Feature Charter */}
+            {leadHeli && (
             <Link
               href={`/helicopters/${leadHeli.slug}`}
               className="group rounded-xl border border-line bg-surface hover:border-brand overflow-hidden grid grid-cols-1 lg:grid-cols-12 transition-colors"
@@ -446,6 +477,7 @@ export function HomeClient() {
                 </div>
               </div>
             </Link>
+            )}
 
             {/* Companion Charters: Annapurna & Mustang */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -546,7 +578,7 @@ export function HomeClient() {
                     </div>
                     <p className="text-xs text-ink-muted">
                       {hotel.starCategory}-star, {hotel.neighborhood},{" "}
-                      {CITIES[hotel.city].name}
+                      {getCityName(citiesMap, hotel.city)}
                     </p>
                     <p className="text-xs text-ink-secondary line-clamp-2 leading-relaxed">
                       {hotel.shortSummary}
@@ -593,11 +625,11 @@ export function HomeClient() {
               const routeImg =
                 ROUTE_MEDIA[route.mediaKey] ?? CITY_MEDIA[route.destination];
               const origCode =
-                CITIES[route.origin].airportCode ??
-                CITIES[route.origin].name.slice(0, 3).toUpperCase();
+                citiesMap?.[route.origin]?.airportCode ??
+                getCityName(citiesMap, route.origin).slice(0, 3).toUpperCase();
               const destCode =
-                CITIES[route.destination].airportCode ??
-                CITIES[route.destination].name.slice(0, 3).toUpperCase();
+                citiesMap?.[route.destination]?.airportCode ??
+                getCityName(citiesMap, route.destination).slice(0, 3).toUpperCase();
 
               return (
                 <div
@@ -616,8 +648,8 @@ export function HomeClient() {
                     </div>
                     <div>
                       <span className="font-display text-base font-medium text-ink block">
-                        {CITIES[route.origin].name} to{" "}
-                        {CITIES[route.destination].name}
+                        {getCityName(citiesMap, route.origin)} to{" "}
+                        {getCityName(citiesMap, route.destination)}
                       </span>
                       <div className="flex items-center gap-1.5 font-mono text-[11px] text-ink-muted mt-0.5">
                         <span>{origCode}</span>

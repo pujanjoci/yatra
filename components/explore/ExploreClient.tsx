@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import {
@@ -12,12 +12,10 @@ import {
   MapPin,
   Mountains,
 } from "@phosphor-icons/react";
-import { CITIES, CITY_LIST } from "@/lib/data/cities";
+import { getCityName, useCities } from "@/lib/api/cities";
+import { fetchDestinations } from "@/lib/api/destinations";
+import { useApiQuery } from "@/lib/api/useApiQuery";
 import { PLACE_MEDIA } from "@/lib/config/media";
-import {
-  DESTINATION_PLACES,
-  PLACE_CATEGORIES,
-} from "@/lib/data/destinations";
 import { formatDuration, formatNpr } from "@/lib/services/travelService";
 import type { CityId, DestinationPlace, PlaceCategory } from "@/lib/types";
 import { useTrip } from "@/components/providers/TripProvider";
@@ -42,6 +40,9 @@ export function ExploreClient() {
     updateSearchQuery,
     toggleSavedPlace,
   } = useTrip();
+  const { data: citiesData } = useCities();
+  const cityList = citiesData?.list ?? [];
+  const citiesMap = citiesData?.cities;
 
   const urlKey = urlParams.toString();
   const urlCity = urlParams.get("city") as CityId | null;
@@ -54,7 +55,7 @@ export function ExploreClient() {
   const selectedCity: CityId =
     cityChoice && cityChoice.key === urlKey
       ? cityChoice.city
-      : urlCity && CITIES[urlCity]
+      : urlCity && (!citiesMap || citiesMap[urlCity])
         ? urlCity
         : activeTrip.destination || "kathmandu";
 
@@ -69,29 +70,51 @@ export function ExploreClient() {
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [detailPlace, setDetailPlace] = useState<DestinationPlace | null>(null);
 
-  const cityInfo = CITIES[selectedCity];
+  const cityInfo = citiesMap?.[selectedCity] ?? {
+    id: selectedCity,
+    name: getCityName(citiesMap, selectedCity),
+    region: "",
+    tagline: "",
+    description: "",
+    elevationMeters: 0,
+    bestSeason: "",
+    heroImage: "",
+    coordinates: { lat: 27.7172, lng: 85.324 },
+    hasAirport: false,
+    popularHubs: [],
+  };
 
-  const places = useMemo(() => {
-    return DESTINATION_PLACES.filter((p) => p.city === selectedCity)
-      .filter((p) =>
-        categoryFilter === "all" ? true : p.category === categoryFilter
+  const destQueryKey = JSON.stringify({
+    city: selectedCity,
+    category: categoryFilter,
+    time: timeFilter,
+    budgetOnly,
+    q: searchText.trim(),
+  });
+
+  const { data: destData } = useApiQuery(
+    `destinations:${destQueryKey}`,
+    (signal) =>
+      fetchDestinations(
+        {
+          city: selectedCity,
+          category: categoryFilter,
+          time: timeFilter,
+          budgetOnly,
+          q: searchText.trim(),
+        },
+        signal
       )
-      .filter((p) =>
-        timeFilter === "all"
-          ? true
-          : p.bestTimeOfDay === timeFilter || p.bestTimeOfDay === "Anytime"
-      )
-      .filter((p) => (budgetOnly ? p.estimatedCostNpr <= 500 : true))
-      .filter((p) => {
-        if (!searchText.trim()) return true;
-        const q = searchText.toLowerCase();
-        return (
-          p.name.toLowerCase().includes(q) ||
-          p.neighborhood.toLowerCase().includes(q) ||
-          p.shortDescription.toLowerCase().includes(q)
-        );
-      });
-  }, [selectedCity, categoryFilter, timeFilter, budgetOnly, searchText]);
+  );
+
+  const { data: cityAllDestData } = useApiQuery(
+    `destinations:all:${selectedCity}`,
+    (signal) => fetchDestinations({ city: selectedCity }, signal)
+  );
+
+  const places = destData?.places ?? [];
+  const categories = destData?.categories ?? [];
+  const cityTotalCount = cityAllDestData?.total ?? places.length;
 
   const resetFilters = () => {
     setCategoryFilter("all");
@@ -138,7 +161,7 @@ export function ExploreClient() {
           }}
           className="h-10 w-full rounded-none border border-line-strong bg-surface px-3 text-sm font-medium text-ink"
         >
-          {CITY_LIST.map((c) => (
+          {cityList.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
             </option>
@@ -170,9 +193,9 @@ export function ExploreClient() {
             active={categoryFilter === "all"}
             onClick={() => setCategoryFilter("all")}
           >
-            All ({DESTINATION_PLACES.filter((p) => p.city === selectedCity).length})
+            All ({cityTotalCount})
           </FilterChip>
-          {PLACE_CATEGORIES.map((cat) => (
+          {categories.map((cat) => (
             <FilterChip
               key={cat}
               active={categoryFilter === cat}
@@ -241,7 +264,7 @@ export function ExploreClient() {
             const isSaved = activeTrip.savedPlaceIds.includes(place.id);
             const placeAlt =
               PLACE_MEDIA[place.id]?.alt ??
-              `${place.name} in ${CITIES[place.city].name}`;
+              `${place.name} in ${getCityName(citiesMap, place.city)}`;
             const osmUrl = `https://www.openstreetmap.org/?mlat=${place.coordinates.lat}&mlon=${place.coordinates.lng}#map=16/${place.coordinates.lat}/${place.coordinates.lng}`;
 
             return (
@@ -419,7 +442,7 @@ export function ExploreClient() {
         title={detailPlace?.name ?? ""}
         subtitle={
           detailPlace
-            ? `${detailPlace.neighborhood}, ${CITIES[detailPlace.city].name}`
+            ? `${detailPlace.neighborhood}, ${getCityName(citiesMap, detailPlace.city)}`
             : ""
         }
         footer={

@@ -15,7 +15,8 @@ import {
   Users,
 } from "@phosphor-icons/react";
 import type { HelicopterBookingRecord, HelicopterTour } from "@/lib/types";
-import { HELICOPTER_TOURS } from "@/lib/data/expeditions";
+import { fetchHelicopterById } from "@/lib/api/helicopters";
+import { useApiQuery } from "@/lib/api/useApiQuery";
 import { SITE_CONFIG } from "@/lib/config/site";
 import { formatDuration, formatNpr } from "@/lib/services/travelService";
 import { useTrip } from "@/components/providers/TripProvider";
@@ -27,8 +28,13 @@ import {
 } from "@/components/ui/primitives";
 import { AnimatedNumber } from "@/components/motion-primitives/animated-number";
 
-export function HelicopterDetailClient({ tour }: { tour: HelicopterTour }) {
+export function HelicopterDetailClient({ tour: initialTour }: { tour: HelicopterTour }) {
   const { searchQuery, updateSearchQuery, addHelicopterBooking } = useTrip();
+  const { data: detailData } = useApiQuery(
+    `helicopter:${initialTour.slug}`,
+    (signal) => fetchHelicopterById(initialTour.slug, signal)
+  );
+  const tour = detailData?.tour ?? initialTour;
 
   const [charterMode, setCharterMode] = useState<"sharing" | "private">(
     "sharing"
@@ -50,10 +56,7 @@ export function HelicopterDetailClient({ tour }: { tour: HelicopterTour }) {
       ? tour.privateCharterPriceNpr
       : tour.seatSharingPriceNpr * passengers;
 
-  const otherTours = HELICOPTER_TOURS.filter((t) => t.id !== tour.id).slice(
-    0,
-    2
-  );
+  const otherTours = detailData?.related ?? [];
 
   const handleConfirm = (e: React.FormEvent) => {
     e.preventDefault();

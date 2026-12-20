@@ -15,7 +15,7 @@ import {
 } from "@phosphor-icons/react";
 import { AnimatePresence, motion } from "motion/react";
 import { AnimatedBackground } from "@/components/motion-primitives/animated-background";
-import { CITY_LIST } from "@/lib/data/cities";
+import { useCities } from "@/lib/api/cities";
 import type { CityId, RentalDriveMode } from "@/lib/types";
 import { useTrip } from "@/components/providers/TripProvider";
 
@@ -32,6 +32,8 @@ export function UnifiedSearchBar({
 }) {
   const router = useRouter();
   const { searchQuery, updateSearchQuery, ensureTripForCity } = useTrip();
+  const { data: citiesData } = useCities();
+  const cityList = citiesData?.list ?? [];
   const [mode, setMode] = useState<SearchMode>(defaultMode);
   const [heliHub, setHeliHub] = useState<"all" | "kathmandu" | "pokhara">("all");
   const [heliCharterMode, setHeliCharterMode] = useState<"sharing" | "private">(
@@ -214,7 +216,7 @@ export function UnifiedSearchBar({
                       }}
                       className="w-full h-7 bg-transparent text-sm font-medium text-ink focus:outline-none cursor-pointer"
                     >
-                      {CITY_LIST.map((c) => (
+                      {cityList.map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.name}
                         </option>
@@ -267,7 +269,7 @@ export function UnifiedSearchBar({
                       }}
                       className="w-full h-7 bg-transparent text-sm font-medium text-ink focus:outline-none cursor-pointer"
                     >
-                      {CITY_LIST.map((c) => (
+                      {cityList.map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.name}
                         </option>
@@ -428,7 +430,7 @@ export function UnifiedSearchBar({
                       }
                       className="w-full h-7 bg-transparent text-sm font-medium text-ink focus:outline-none cursor-pointer"
                     >
-                      {CITY_LIST.map((c) => (
+                      {cityList.map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.name}
                         </option>
@@ -533,7 +535,7 @@ export function UnifiedSearchBar({
                       }
                       className="w-full h-7 bg-transparent text-sm font-medium text-ink focus:outline-none cursor-pointer"
                     >
-                      {CITY_LIST.map((c) => (
+                      {cityList.map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.name}
                         </option>

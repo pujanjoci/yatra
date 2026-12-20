@@ -15,8 +15,10 @@ import {
 import { AnimatePresence, motion } from "motion/react";
 import { AnimatedNumber } from "@/components/motion-primitives/animated-number";
 import { TransitionPanel } from "@/components/motion-primitives/transition-panel";
-import { CITIES, CITY_LIST } from "@/lib/data/cities";
-import { VEHICLE_RENTALS } from "@/lib/data/expeditions";
+import { getCityName, useCities } from "@/lib/api/cities";
+import { fetchRentals } from "@/lib/api/rentals";
+import { useApiQuery } from "@/lib/api/useApiQuery";
+import { DirectoryViewSkeleton } from "@/components/ui/skeletons";
 import { formatNpr } from "@/lib/services/travelService";
 import type {
   CityId,
@@ -60,6 +62,9 @@ function computeRentalDays(start: string, end: string): number {
 export function RentalsClient() {
   const urlParams = useSearchParams();
   const { searchQuery, updateSearchQuery, addVehicleBooking } = useTrip();
+  const { data: citiesData } = useCities();
+  const cityList = citiesData?.list ?? [];
+  const citiesMap = citiesData?.cities;
 
   const urlKey = urlParams.toString();
   const urlCity = urlParams.get("city") as CityId | null;
@@ -74,7 +79,7 @@ export function RentalsClient() {
   const selectedCity: CityId | "all" =
     cityChoice && cityChoice.key === urlKey
       ? cityChoice.city
-      : urlCity && CITIES[urlCity]
+      : urlCity && (!citiesMap || citiesMap[urlCity])
         ? urlCity
         : "all";
 
@@ -89,14 +94,6 @@ export function RentalsClient() {
     null
   );
   const [dismissedUrlKey, setDismissedUrlKey] = useState<string | null>(null);
-
-  const activeVehicle: VehicleRental | null = useMemo(() => {
-    if (manualVehicle) return manualVehicle;
-    if (urlVehicleSlug && dismissedUrlKey !== urlKey) {
-      return VEHICLE_RENTALS.find((v) => v.slug === urlVehicleSlug) ?? null;
-    }
-    return null;
-  }, [manualVehicle, urlVehicleSlug, dismissedUrlKey, urlKey]);
 
   const [bookingStep, setBookingStep] = useState<0 | 1 | 2>(0);
   const [stepDirection, setStepDirection] = useState<1 | -1>(1);
@@ -115,38 +112,49 @@ export function RentalsClient() {
   const [maxRate, setMaxRate] = useState("");
   const [page, setPage] = useState(1);
 
-  const filteredVehicles = useMemo(() => {
-    const q = searchText.trim().toLowerCase();
-    const max = maxRate.trim() ? Number(maxRate) : null;
-    return VEHICLE_RENTALS.filter((v) =>
-      selectedCity === "all" ? true : v.availableCities.includes(selectedCity)
-    )
-      .filter((v) =>
-        driveFilter === "all" ? true : v.supportedModes.includes(driveFilter)
-      )
-      .filter((v) =>
-        categoryFilter === "all" ? true : v.category === categoryFilter
-      )
-      .filter((v) => {
-        if (!q) return true;
-        return (
-          v.name.toLowerCase().includes(q) ||
-          v.category.toLowerCase().includes(q) ||
-          v.features.some((h) => h.toLowerCase().includes(q))
-        );
-      })
-      .filter((v) => {
-        if (max === null || Number.isNaN(max)) return true;
-        return v.dailyRateNpr <= max;
-      });
-  }, [selectedCity, driveFilter, categoryFilter, searchText, maxRate]);
+  const maxRateNum = maxRate.trim() ? Number(maxRate) : undefined;
+  const rentalsQueryKey = JSON.stringify({
+    city: selectedCity,
+    mode: driveFilter,
+    category: categoryFilter,
+    maxRate: maxRateNum,
+    q: searchText.trim(),
+    page,
+    pageSize: PAGE_SIZE,
+  });
 
-  const totalPages = Math.max(1, Math.ceil(filteredVehicles.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const paginatedVehicles = filteredVehicles.slice(
-    (safePage - 1) * PAGE_SIZE,
-    safePage * PAGE_SIZE
+  const { data: rentalsResult, isLoading: isRentalsLoading } = useApiQuery(
+    `rentals:${rentalsQueryKey}`,
+    (signal) =>
+      fetchRentals(
+        {
+          city: selectedCity,
+          mode: driveFilter,
+          category: categoryFilter,
+          maxRate: maxRateNum,
+          q: searchText.trim(),
+          page,
+          pageSize: PAGE_SIZE,
+        },
+        signal
+      )
   );
+
+  const paginatedVehicles = useMemo(
+    () => rentalsResult?.items ?? [],
+    [rentalsResult]
+  );
+  const totalVehicles = rentalsResult?.pagination?.total ?? paginatedVehicles.length;
+  const totalPages = rentalsResult?.pagination?.totalPages ?? 1;
+  const safePage = rentalsResult?.pagination?.page ?? page;
+
+  const activeVehicle: VehicleRental | null = useMemo(() => {
+    if (manualVehicle) return manualVehicle;
+    if (urlVehicleSlug && dismissedUrlKey !== urlKey) {
+      return paginatedVehicles.find((v) => v.slug === urlVehicleSlug) ?? null;
+    }
+    return null;
+  }, [manualVehicle, urlVehicleSlug, dismissedUrlKey, urlKey, paginatedVehicles]);
 
   const resetFilters = () => {
     setCityChoice({ key: urlKey, city: "all" });
@@ -259,7 +267,7 @@ export function RentalsClient() {
           className={fieldInputClass}
         >
           <option value="all">All Nepal cities</option>
-          {CITY_LIST.map((c) => (
+          {cityList.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
             </option>
@@ -363,7 +371,7 @@ export function RentalsClient() {
           (maxRate ? 1 : 0)
         }
         onResetFilters={resetFilters}
-        resultCount={filteredVehicles.length}
+        resultCount={totalVehicles}
         pagination={{
           page: safePage,
           totalPages,
@@ -371,7 +379,9 @@ export function RentalsClient() {
         }}
       >
         {/* Vehicle Cards */}
-        {paginatedVehicles.length === 0 ? (
+        {isRentalsLoading && !rentalsResult ? (
+          <DirectoryViewSkeleton />
+        ) : paginatedVehicles.length === 0 ? (
           <EmptyState
             title="No vehicles match these filters."
             action={
@@ -455,7 +465,7 @@ export function RentalsClient() {
                         ))}
                         <span className="px-2 py-0.5 rounded bg-canvas border border-line text-[11px] text-ink-secondary">
                           {vehicle.availableCities
-                            .map((c) => CITIES[c].name)
+                            .map((c) => getCityName(citiesMap, c))
                             .join(", ")}
                         </span>
                       </div>
@@ -526,7 +536,7 @@ export function RentalsClient() {
                       >
                         {activeVehicle.availableCities.map((c) => (
                           <option key={c} value={c}>
-                            {CITIES[c].name}
+                            {getCityName(citiesMap, c)}
                           </option>
                         ))}
                       </select>
@@ -655,7 +665,7 @@ export function RentalsClient() {
                         Vehicle saved to your trip ({confirmedRef})
                       </p>
                       <p className="text-xs text-ink-secondary">
-                        {activeVehicle.name} in {CITIES[effectivePickupCity].name}{" "}
+                        {activeVehicle.name} in {getCityName(citiesMap, effectivePickupCity)}{" "}
                         ·{" "}
                         <span className="font-mono">
                           {searchQuery.departureDate} to {searchQuery.returnDate}

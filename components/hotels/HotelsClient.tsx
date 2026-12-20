@@ -1,14 +1,16 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { MagnifyingGlass, Star } from "@phosphor-icons/react";
 import { AnimatePresence, motion } from "motion/react";
 import { AnimatedNumber } from "@/components/motion-primitives/animated-number";
-import { CITIES, CITY_LIST } from "@/lib/data/cities";
-import { HOTELS } from "@/lib/data/hotels";
+import { getCityName, useCities } from "@/lib/api/cities";
+import { fetchHotels } from "@/lib/api/hotels";
+import { useApiQuery } from "@/lib/api/useApiQuery";
+import { DirectoryViewSkeleton } from "@/components/ui/skeletons";
 import { HOTEL_MEDIA } from "@/lib/config/media";
 import { formatNpr } from "@/lib/services/travelService";
 import type { CityId } from "@/lib/types";
@@ -39,6 +41,10 @@ export function HotelsClient() {
   const urlParams = useSearchParams();
   const { searchQuery, updateSearchQuery } = useTrip();
 
+  const { data: citiesData } = useCities();
+  const cityList = citiesData?.list ?? [];
+  const citiesMap = citiesData?.cities;
+
   const urlKey = urlParams.toString();
   const urlCity = urlParams.get("city") as CityId | null;
 
@@ -50,7 +56,7 @@ export function HotelsClient() {
   const selectedCity: CityId | "all" =
     cityChoice && cityChoice.key === urlKey
       ? cityChoice.city
-      : urlCity && CITIES[urlCity]
+      : urlCity && (!citiesMap || citiesMap[urlCity])
         ? urlCity
         : searchQuery.destination || "all";
 
@@ -61,37 +67,40 @@ export function HotelsClient() {
   const [selectedAmenities, setSelectedAmenities] = useState<string[]>([]);
   const [page, setPage] = useState(1);
 
-  const filteredHotels = useMemo(() => {
-    const min = minPrice.trim() ? Number(minPrice) : 0;
-    return HOTELS.filter((h) =>
-      selectedCity === "all" ? true : h.city === selectedCity
-    )
-      .filter((h) =>
-        starFilter === "all" ? true : h.starCategory === starFilter
-      )
-      .filter((h) => h.startingPriceNpr >= min && h.startingPriceNpr <= maxPrice)
-      .filter((h) => {
-        if (!keyword.trim()) return true;
-        const q = keyword.toLowerCase();
-        return (
-          h.name.toLowerCase().includes(q) ||
-          h.neighborhood.toLowerCase().includes(q) ||
-          h.amenities.some((a) => a.toLowerCase().includes(q))
-        );
-      })
-      .filter((h) => {
-        if (selectedAmenities.length === 0) return true;
-        const joined = h.amenities.join(" ").toLowerCase();
-        return selectedAmenities.every((am) => joined.includes(am.toLowerCase()));
-      });
-  }, [selectedCity, starFilter, minPrice, maxPrice, keyword, selectedAmenities]);
+  const minPriceNum = minPrice.trim() ? Number(minPrice) : undefined;
+  const hotelsQueryKey = JSON.stringify({
+    city: selectedCity,
+    stars: starFilter,
+    minPrice: minPriceNum,
+    maxPrice,
+    q: keyword.trim(),
+    amenities: selectedAmenities,
+    page,
+    pageSize: PAGE_SIZE,
+  });
 
-  const totalPages = Math.max(1, Math.ceil(filteredHotels.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const paginatedHotels = filteredHotels.slice(
-    (safePage - 1) * PAGE_SIZE,
-    safePage * PAGE_SIZE
+  const { data: hotelsResult, isLoading: isHotelsLoading } = useApiQuery(
+    `hotels:${hotelsQueryKey}`,
+    (signal) =>
+      fetchHotels(
+        {
+          city: selectedCity,
+          stars: starFilter,
+          minPrice: minPriceNum,
+          maxPrice,
+          q: keyword.trim(),
+          amenities: selectedAmenities,
+          page,
+          pageSize: PAGE_SIZE,
+        },
+        signal
+      )
   );
+
+  const paginatedHotels = hotelsResult?.items ?? [];
+  const totalHotels = hotelsResult?.pagination?.total ?? paginatedHotels.length;
+  const totalPages = hotelsResult?.pagination?.totalPages ?? 1;
+  const safePage = hotelsResult?.pagination?.page ?? page;
 
   const resetFilters = () => {
     setCityChoice({ key: urlKey, city: "all" });
@@ -139,7 +148,7 @@ export function HotelsClient() {
           className={fieldInputClass}
         >
           <option value="all">All destinations</option>
-          {CITY_LIST.map((c) => (
+          {cityList.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
             </option>
@@ -272,7 +281,7 @@ export function HotelsClient() {
       title={
         selectedCity === "all"
           ? "Hotels & Stays"
-          : `Hotels in ${CITIES[selectedCity].name}`
+          : `Hotels in ${getCityName(citiesMap, selectedCity)}`
       }
       subtitle="Heritage courtyard inns, lakeside resorts, and alpine lodges across Nepal."
       sidebar={sidebar}
@@ -282,7 +291,7 @@ export function HotelsClient() {
         selectedAmenities.length
       }
       onResetFilters={resetFilters}
-      resultCount={filteredHotels.length}
+      resultCount={totalHotels}
       pagination={{
         page: safePage,
         totalPages,
@@ -290,7 +299,9 @@ export function HotelsClient() {
       }}
     >
       {/* Horizontal Property Listing Rows */}
-      {paginatedHotels.length === 0 ? (
+      {isHotelsLoading && !hotelsResult ? (
+        <DirectoryViewSkeleton />
+      ) : paginatedHotels.length === 0 ? (
         <EmptyState
           title="No hotels match these filters."
           action={
@@ -310,7 +321,7 @@ export function HotelsClient() {
           {paginatedHotels.map((hotel) => {
             const heroAlt =
               HOTEL_MEDIA[hotel.id]?.hero.alt ??
-              `${hotel.name} in ${CITIES[hotel.city].name}`;
+              `${hotel.name} in ${getCityName(citiesMap, hotel.city)}`;
             return (
               <motion.article
                 key={hotel.id}
@@ -346,7 +357,7 @@ export function HotelsClient() {
                         </Link>
                         <p className="text-xs text-ink-secondary mt-0.5">
                           {hotel.starCategory}-star · {hotel.neighborhood},{" "}
-                          {CITIES[hotel.city].name}
+                          {getCityName(citiesMap, hotel.city)}
                         </p>
                       </div>
                       <span className="inline-flex items-center gap-1 text-xs font-medium text-ink shrink-0">

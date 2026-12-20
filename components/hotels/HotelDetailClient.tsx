@@ -5,7 +5,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, Check, CheckCircle, Star } from "@phosphor-icons/react";
 import type { HotelBookingRecord, HotelProperty } from "@/lib/types";
-import { CITIES } from "@/lib/data/cities";
+import { getCityName, useCities } from "@/lib/api/cities";
+import { fetchHotelById } from "@/lib/api/hotels";
+import { useApiQuery } from "@/lib/api/useApiQuery";
 import { HOTEL_MEDIA } from "@/lib/config/media";
 import { SITE_CONFIG } from "@/lib/config/site";
 import { formatNpr } from "@/lib/services/travelService";
@@ -20,8 +22,15 @@ import { motion } from "motion/react";
 import { LightboxGallery } from "@/components/ui/LightboxGallery";
 import { AnimatedNumber } from "@/components/motion-primitives/animated-number";
 
-export function HotelDetailClient({ hotel }: { hotel: HotelProperty }) {
+export function HotelDetailClient({ hotel: initialHotel }: { hotel: HotelProperty }) {
   const { searchQuery, updateSearchQuery, addHotelBooking } = useTrip();
+  const { data: citiesData } = useCities();
+  const { data: liveHotel } = useApiQuery(
+    `hotel:${initialHotel.slug}`,
+    (signal) => fetchHotelById(initialHotel.slug, signal),
+    { initialData: initialHotel }
+  );
+  const hotel = liveHotel ?? initialHotel;
 
   const galleryImages = useMemo(() => {
     return hotel.gallery.length >= 2
@@ -95,9 +104,10 @@ export function HotelDetailClient({ hotel }: { hotel: HotelProperty }) {
     setConfirmedBooking(record);
   };
 
+  const cityLabel = getCityName(citiesData?.cities, hotel.city);
   const heroAlt =
     HOTEL_MEDIA[hotel.id]?.hero.alt ??
-    `${hotel.name} in ${CITIES[hotel.city].name}`;
+    `${hotel.name} in ${cityLabel}`;
 
   const renderReservationContent = () => {
     if (confirmedBooking) {
@@ -303,7 +313,7 @@ export function HotelDetailClient({ hotel }: { hotel: HotelProperty }) {
           className="min-h-[40px] inline-flex items-center gap-1.5 font-medium hover:text-ink"
         >
           <ArrowLeft size={15} />
-          <span>Hotels in {CITIES[hotel.city].name}</span>
+          <span>Hotels in {cityLabel}</span>
         </Link>
         <span>
           Check-in {hotel.checkInTime} · Check-out {hotel.checkOutTime}

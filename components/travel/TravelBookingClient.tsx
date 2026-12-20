@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   AirplaneTilt,
@@ -11,8 +11,10 @@ import {
   SuitcaseRolling,
 } from "@phosphor-icons/react";
 import { AnimatePresence, motion } from "motion/react";
-import { CITIES, CITY_LIST } from "@/lib/data/cities";
-import { getBusesForRoute, getFlightsForRoute } from "@/lib/data/transport";
+import { getCityName, useCities } from "@/lib/api/cities";
+import { fetchTransport } from "@/lib/api/transport";
+import { useApiQuery } from "@/lib/api/useApiQuery";
+import { DirectoryViewSkeleton } from "@/components/ui/skeletons";
 import { formatDuration, formatNpr } from "@/lib/services/travelService";
 import type { BusSchedule, CityId, FlightOffer } from "@/lib/types";
 import { useTrip } from "@/components/providers/TripProvider";
@@ -45,6 +47,9 @@ const PAGE_SIZE = 12;
 export function TravelBookingClient() {
   const urlParams = useSearchParams();
   const { searchQuery, updateSearchQuery } = useTrip();
+  const { data: citiesData } = useCities();
+  const cityList = citiesData?.list ?? [];
+  const citiesMap = citiesData?.cities;
 
   const urlKey = urlParams.toString();
   const [modeChoice, setModeChoice] = useState<{
@@ -71,11 +76,11 @@ export function TravelBookingClient() {
   const useUrlDefaults = routeEditedOnKey !== urlKey;
 
   const effectiveOrigin: CityId =
-    useUrlDefaults && urlOrigin && CITIES[urlOrigin]
+    useUrlDefaults && urlOrigin && (!citiesMap || citiesMap[urlOrigin])
       ? urlOrigin
       : searchQuery.origin;
   const effectiveDestination: CityId =
-    useUrlDefaults && urlDest && CITIES[urlDest]
+    useUrlDefaults && urlDest && (!citiesMap || citiesMap[urlDest])
       ? urlDest
       : searchQuery.destination;
   const effectiveDate: string =
@@ -104,73 +109,47 @@ export function TravelBookingClient() {
   const [expandedRouteId, setExpandedRouteId] = useState<string | null>(null);
   const [swapCount, setSwapCount] = useState(0);
 
-  const rawBuses = useMemo(
-    () => getBusesForRoute(effectiveOrigin, effectiveDestination),
-    [effectiveOrigin, effectiveDestination]
-  );
+  const minPriceNum = minPrice.trim() ? Number(minPrice) : undefined;
+  const maxPriceNum = maxPrice.trim() ? Number(maxPrice) : undefined;
+  const transportQueryKey = JSON.stringify({
+    mode,
+    origin: effectiveOrigin,
+    destination: effectiveDestination,
+    date: effectiveDate,
+    shift: shiftFilter,
+    layout: layoutFilter,
+    sortBy,
+    q: searchText.trim(),
+    minPrice: minPriceNum,
+    maxPrice: maxPriceNum,
+    amenities: selectedAmenities,
+  });
 
-  const rawFlights = useMemo(
-    () => getFlightsForRoute(effectiveOrigin, effectiveDestination),
-    [effectiveOrigin, effectiveDestination]
-  );
-
-  const filteredBuses = useMemo(() => {
-    const q = searchText.trim().toLowerCase();
-    const min = minPrice.trim() ? Number(minPrice) : null;
-    const max = maxPrice.trim() ? Number(maxPrice) : null;
-    return rawBuses
-      .filter((b) => (shiftFilter === "all" ? true : b.shift === shiftFilter))
-      .filter((b) =>
-        layoutFilter === "all" ? true : b.layoutType === layoutFilter
+  const { data: transportData, isLoading: isTransportLoading } = useApiQuery(
+    `transport:${transportQueryKey}`,
+    (signal) =>
+      fetchTransport(
+        {
+          mode,
+          origin: effectiveOrigin,
+          destination: effectiveDestination,
+          date: effectiveDate,
+          shift: shiftFilter,
+          layout: layoutFilter,
+          sortBy,
+          q: searchText.trim(),
+          minPrice: minPriceNum,
+          maxPrice: maxPriceNum,
+          amenities: selectedAmenities,
+        },
+        signal
       )
-      .filter((b) => {
-        if (!q) return true;
-        return (
-          b.operatorName.toLowerCase().includes(q) ||
-          b.busType.toLowerCase().includes(q) ||
-          b.amenities.some((a) => a.toLowerCase().includes(q))
-        );
-      })
-      .filter((b) => (min !== null && !Number.isNaN(min) ? b.priceNpr >= min : true))
-      .filter((b) => (max !== null && !Number.isNaN(max) ? b.priceNpr <= max : true))
-      .filter((b) => {
-        if (selectedAmenities.length === 0) return true;
-        const joined = b.amenities.join(" ").toLowerCase();
-        return selectedAmenities.every((am) => joined.includes(am.toLowerCase()));
-      })
-      .sort((a, b) => {
-        if (sortBy === "price") return a.priceNpr - b.priceNpr;
-        if (sortBy === "rating") return b.operatorRating - a.operatorRating;
-        return a.departureTime.localeCompare(b.departureTime);
-      });
-  }, [rawBuses, shiftFilter, layoutFilter, sortBy, searchText, minPrice, maxPrice, selectedAmenities]);
+  );
 
-  const sortedFlights = useMemo(() => {
-    const q = searchText.trim().toLowerCase();
-    const min = minPrice.trim() ? Number(minPrice) : null;
-    const max = maxPrice.trim() ? Number(maxPrice) : null;
-    return [...rawFlights]
-      .filter((f) => {
-        if (!q) return true;
-        return (
-          f.airlineName.toLowerCase().includes(q) ||
-          f.aircraft.toLowerCase().includes(q)
-        );
-      })
-      .filter((f) => (min !== null && !Number.isNaN(min) ? f.priceNpr >= min : true))
-      .filter((f) => (max !== null && !Number.isNaN(max) ? f.priceNpr <= max : true))
-      .sort((a, b) => {
-        if (sortBy === "price") return a.priceNpr - b.priceNpr;
-        return a.departureTime.localeCompare(b.departureTime);
-      });
-  }, [rawFlights, sortBy, searchText, minPrice, maxPrice]);
-
-  const minBusPrice =
-    rawBuses.length > 0 ? Math.min(...rawBuses.map((b) => b.priceNpr)) : null;
-  const minFlightPrice =
-    rawFlights.length > 0
-      ? Math.min(...rawFlights.map((f) => f.priceNpr))
-      : null;
+  const filteredBuses = transportData?.buses ?? [];
+  const sortedFlights = transportData?.flights ?? [];
+  const minBusPrice = transportData?.minBusPrice ?? null;
+  const minFlightPrice = transportData?.minFlightPrice ?? null;
 
   const activeFilterCount =
     (shiftFilter !== "all" ? 1 : 0) +
@@ -241,7 +220,7 @@ export function TravelBookingClient() {
             }}
             className={fieldInputClass}
           >
-            {CITY_LIST.map((c) => (
+            {cityList.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>
@@ -289,7 +268,7 @@ export function TravelBookingClient() {
           }}
           className={fieldInputClass}
         >
-          {CITY_LIST.map((c) => (
+          {cityList.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
             </option>
@@ -469,7 +448,7 @@ export function TravelBookingClient() {
   return (
     <>
       <DirectorySidebarLayout
-        title={`${CITIES[effectiveOrigin].name} to ${CITIES[effectiveDestination].name}`}
+        title={`${getCityName(citiesMap, effectiveOrigin)} to ${getCityName(citiesMap, effectiveDestination)}`}
         subtitle="Compare verified tourist buses and domestic flights across Nepal."
         sidebar={sidebar}
         mobileFilterCount={activeFilterCount}
@@ -511,7 +490,7 @@ export function TravelBookingClient() {
                   weight={mode === "bus" ? "duotone" : "regular"}
                   className={mode === "bus" ? "text-brand" : ""}
                 />
-                <span>Buses ({rawBuses.length})</span>
+                <span>Buses ({transportData?.totalBuses ?? filteredBuses.length})</span>
                 {minBusPrice && (
                   <span className="hidden sm:inline text-ink-secondary font-normal">
                     {" "}
@@ -534,7 +513,7 @@ export function TravelBookingClient() {
                   weight={mode === "flight" ? "duotone" : "regular"}
                   className={mode === "flight" ? "text-brand" : ""}
                 />
-                <span>Flights ({rawFlights.length})</span>
+                <span>Flights ({transportData?.totalFlights ?? sortedFlights.length})</span>
                 {minFlightPrice && (
                   <span className="hidden sm:inline text-ink-secondary font-normal">
                     {" "}
@@ -555,7 +534,9 @@ export function TravelBookingClient() {
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}
           >
-            {effectiveOrigin === effectiveDestination ? (
+            {isTransportLoading && !transportData ? (
+              <DirectoryViewSkeleton />
+            ) : effectiveOrigin === effectiveDestination ? (
               <EmptyState
                 title="Origin and destination are the same."
                 description="Choose two different cities above to search."
@@ -592,7 +573,7 @@ export function TravelBookingClient() {
                                 {bus.departureTime}
                               </p>
                               <p className="text-xs text-ink-muted">
-                                {CITIES[bus.origin].name}
+                                {getCityName(citiesMap, bus.origin)}
                               </p>
                             </div>
 
@@ -618,7 +599,7 @@ export function TravelBookingClient() {
                                 {bus.arrivalTime}
                               </p>
                               <p className="text-xs text-ink-muted">
-                                {CITIES[bus.destination].name}
+                                {getCityName(citiesMap, bus.destination)}
                               </p>
                             </div>
                           </div>
@@ -726,10 +707,10 @@ export function TravelBookingClient() {
               )
             ) : sortedFlights.length === 0 ? (
               <EmptyState
-                title={`No flights between ${CITIES[effectiveOrigin].name} and ${CITIES[effectiveDestination].name}.`}
-                description={`${!CITIES[effectiveOrigin].hasAirport
-                  ? CITIES[effectiveOrigin].name
-                  : CITIES[effectiveDestination].name
+                title={`No flights between ${getCityName(citiesMap, effectiveOrigin)} and ${getCityName(citiesMap, effectiveDestination)}.`}
+                description={`${!(citiesMap?.[effectiveOrigin]?.hasAirport ?? true)
+                  ? getCityName(citiesMap, effectiveOrigin)
+                  : getCityName(citiesMap, effectiveDestination)
                   } does not have a commercial airport.`}
                 action={
                   <Button

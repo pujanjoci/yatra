@@ -1,13 +1,14 @@
 import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { HELICOPTER_TOURS } from "@/lib/data/expeditions";
+import { readDb } from "@/lib/server/db";
 import { SITE_CONFIG } from "@/lib/config/site";
 import { HelicopterDetailClient } from "@/components/helicopters/HelicopterDetailClient";
 import { DetailPageSkeleton } from "@/components/ui/skeletons";
 
-export function generateStaticParams() {
-  return HELICOPTER_TOURS.map((tour) => ({ slug: tour.slug }));
+export async function generateStaticParams() {
+  const db = await readDb();
+  return db.helicopters.map((tour) => ({ slug: tour.slug }));
 }
 
 export async function generateMetadata({
@@ -16,7 +17,8 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const tour = HELICOPTER_TOURS.find((t) => t.slug === slug);
+  const db = await readDb();
+  const tour = db.helicopters.find((t) => t.slug === slug);
   if (!tour) {
     return { title: "Charter not found" };
   }
@@ -42,7 +44,8 @@ async function HelicopterDetailLoader({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const tour = HELICOPTER_TOURS.find((t) => t.slug === slug);
+  const db = await readDb();
+  const tour = db.helicopters.find((t) => t.slug === slug);
   if (!tour) {
     notFound();
   }

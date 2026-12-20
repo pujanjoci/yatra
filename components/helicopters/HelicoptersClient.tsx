@@ -14,8 +14,10 @@ import { AnimatePresence, motion } from "motion/react";
 import { AnimatedBackground } from "@/components/motion-primitives/animated-background";
 import { AnimatedNumber } from "@/components/motion-primitives/animated-number";
 import { TransitionPanel } from "@/components/motion-primitives/transition-panel";
-import { CITIES } from "@/lib/data/cities";
-import { HELICOPTER_TOURS } from "@/lib/data/expeditions";
+import { getCityName, useCities } from "@/lib/api/cities";
+import { fetchHelicopters } from "@/lib/api/helicopters";
+import { useApiQuery } from "@/lib/api/useApiQuery";
+import { DirectoryViewSkeleton } from "@/components/ui/skeletons";
 import { formatDuration, formatNpr } from "@/lib/services/travelService";
 import type { HelicopterBookingRecord, HelicopterTour } from "@/lib/types";
 import { useTrip } from "@/components/providers/TripProvider";
@@ -38,6 +40,9 @@ const PAGE_SIZE = 12;
 export function HelicoptersClient() {
   const urlParams = useSearchParams();
   const { searchQuery, updateSearchQuery, addHelicopterBooking } = useTrip();
+
+  const { data: citiesData } = useCities();
+  const citiesMap = citiesData?.cities;
 
   const urlKey = urlParams.toString();
   const urlHub = urlParams.get("hub");
@@ -63,13 +68,40 @@ export function HelicoptersClient() {
   const [manualTour, setManualTour] = useState<HelicopterTour | null>(null);
   const [dismissedUrlKey, setDismissedUrlKey] = useState<string | null>(null);
 
-  const activeTour: HelicopterTour | null = useMemo(() => {
-    if (manualTour) return manualTour;
-    if (urlTourSlug && dismissedUrlKey !== urlKey) {
-      return HELICOPTER_TOURS.find((t) => t.slug === urlTourSlug) ?? null;
-    }
-    return null;
-  }, [manualTour, urlTourSlug, dismissedUrlKey, urlKey]);
+  const [searchText, setSearchText] = useState("");
+  const [maxPrice, setMaxPrice] = useState("");
+  const [page, setPage] = useState(1);
+
+  const maxPriceNum = maxPrice.trim() ? Number(maxPrice) : undefined;
+  const heliQueryKey = JSON.stringify({
+    hub: selectedHub,
+    charterMode,
+    maxPrice: maxPriceNum,
+    q: searchText.trim(),
+    page,
+    pageSize: PAGE_SIZE,
+  });
+
+  const { data: heliResult, isLoading: isHeliLoading } = useApiQuery(
+    `helicopters:${heliQueryKey}`,
+    (signal) =>
+      fetchHelicopters(
+        {
+          hub: selectedHub,
+          charterMode,
+          maxPrice: maxPriceNum,
+          q: searchText.trim(),
+          page,
+          pageSize: PAGE_SIZE,
+        },
+        signal
+      )
+  );
+
+  const paginatedTours = useMemo(() => heliResult?.items ?? [], [heliResult]);
+  const totalTours = heliResult?.pagination?.total ?? paginatedTours.length;
+  const totalPages = heliResult?.pagination?.totalPages ?? 1;
+  const safePage = heliResult?.pagination?.page ?? page;
 
   const [bookingStep, setBookingStep] = useState<0 | 1 | 2>(0);
   const [stepDirection, setStepDirection] = useState<1 | -1>(1);
@@ -86,40 +118,14 @@ export function HelicoptersClient() {
   );
   const [contactPhone, setContactPhone] = useState("+977 9841293840");
   const [confirmedRef, setConfirmedRef] = useState<string | null>(null);
-  const [searchText, setSearchText] = useState("");
-  const [maxPrice, setMaxPrice] = useState("");
-  const [page, setPage] = useState(1);
 
-  const filteredTours = useMemo(() => {
-    const q = searchText.trim().toLowerCase();
-    const max = maxPrice.trim() ? Number(maxPrice) : null;
-    return HELICOPTER_TOURS.filter((t) =>
-      selectedHub === "all" ? true : t.departureCity === selectedHub
-    )
-      .filter((t) => {
-        if (!q) return true;
-        return (
-          t.title.toLowerCase().includes(q) ||
-          t.regionLabel.toLowerCase().includes(q) ||
-          t.routeStops.some((s) => s.toLowerCase().includes(q))
-        );
-      })
-      .filter((t) => {
-        if (max === null || Number.isNaN(max)) return true;
-        const p =
-          charterMode === "private"
-            ? t.privateCharterPriceNpr
-            : t.seatSharingPriceNpr;
-        return p <= max;
-      });
-  }, [selectedHub, searchText, maxPrice, charterMode]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredTours.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const paginatedTours = filteredTours.slice(
-    (safePage - 1) * PAGE_SIZE,
-    safePage * PAGE_SIZE
-  );
+  const activeTour: HelicopterTour | null = useMemo(() => {
+    if (manualTour) return manualTour;
+    if (urlTourSlug && dismissedUrlKey !== urlKey) {
+      return paginatedTours.find((t) => t.slug === urlTourSlug) ?? null;
+    }
+    return null;
+  }, [manualTour, urlTourSlug, dismissedUrlKey, urlKey, paginatedTours]);
 
   const resetFilters = () => {
     setHubChoice({ key: urlKey, hub: "all" });
@@ -203,7 +209,7 @@ export function HelicoptersClient() {
                 setPage(1);
               }}
             >
-              {hub === "all" ? "All helipads" : CITIES[hub].name}
+              {hub === "all" ? "All helipads" : getCityName(citiesMap, hub)}
             </FilterChip>
           ))}
         </div>
@@ -287,7 +293,7 @@ export function HelicoptersClient() {
           (maxPrice ? 1 : 0)
         }
         onResetFilters={resetFilters}
-        resultCount={filteredTours.length}
+        resultCount={totalTours}
         pagination={{
           page: safePage,
           totalPages,
@@ -295,7 +301,9 @@ export function HelicoptersClient() {
         }}
       >
         {/* Tours Grid */}
-        {paginatedTours.length === 0 ? (
+        {isHeliLoading && !heliResult ? (
+          <DirectoryViewSkeleton />
+        ) : paginatedTours.length === 0 ? (
           <EmptyState
             title="No helicopter tours match these filters."
             action={
@@ -368,7 +376,7 @@ export function HelicoptersClient() {
                             <Users size={13} />
                             Up to {tour.maxPassengers}
                           </span>
-                          <span>{CITIES[tour.departureCity].name}</span>
+                          <span>{getCityName(citiesMap, tour.departureCity)}</span>
                         </div>
                       </div>
                     </div>

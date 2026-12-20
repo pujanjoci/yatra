@@ -49,49 +49,55 @@ export function useApiQuery<T>(
   });
 
   const fetcherRef = useRef(fetcher);
-  fetcherRef.current = fetcher;
+  useEffect(() => {
+    fetcherRef.current = fetcher;
+  });
 
-  const runFetch = useCallback(
-    async (signal?: AbortSignal) => {
+  const executeFetch = useCallback(
+    async (signal: AbortSignal) => {
       if (!key || !enabled) return;
-      if (!keepPreviousData && !(cacheKey && queryCache.has(cacheKey))) {
-        setData(undefined);
-      }
-      if (!(cacheKey && queryCache.has(cacheKey))) {
-        setIsLoading(true);
-      }
-      setError(null);
-
       try {
-        const result = await fetcherRef.current(
-          signal ?? new AbortController().signal
-        );
-        if (signal?.aborted) return;
+        const result = await fetcherRef.current(signal);
+        if (signal.aborted) return;
         if (cacheKey) {
           queryCache.set(cacheKey, result);
         }
+        setError(null);
         setData(result);
         setIsLoading(false);
       } catch (err) {
-        if (signal?.aborted) return;
+        if (signal.aborted) return;
         if (err instanceof DOMException && err.name === "AbortError") return;
         setError(err instanceof Error ? err : new Error("Request failed"));
         setIsLoading(false);
       }
     },
-    [key, enabled, keepPreviousData, cacheKey]
+    [key, enabled, cacheKey]
   );
 
   useEffect(() => {
     if (!key || !enabled) return;
     const controller = new AbortController();
-    void runFetch(controller.signal);
+    const hasCached = Boolean(cacheKey && queryCache.has(cacheKey));
+    const timer = Promise.resolve().then(() => {
+      if (controller.signal.aborted) return;
+      if (!keepPreviousData && !hasCached) {
+        setData(undefined);
+      }
+      if (!hasCached) {
+        setIsLoading(true);
+      }
+      setError(null);
+      return executeFetch(controller.signal);
+    });
+    void timer;
     return () => controller.abort();
-  }, [key, enabled, runFetch]);
+  }, [key, enabled, keepPreviousData, cacheKey, executeFetch]);
 
   const refetch = useCallback(async () => {
-    await runFetch();
-  }, [runFetch]);
+    const controller = new AbortController();
+    await executeFetch(controller.signal);
+  }, [executeFetch]);
 
   return { data, error, isLoading, refetch };
 }
