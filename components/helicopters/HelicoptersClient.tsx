@@ -16,6 +16,7 @@ import { AnimatedNumber } from "@/components/motion-primitives/animated-number";
 import { TransitionPanel } from "@/components/motion-primitives/transition-panel";
 import { getCityName, useCities } from "@/lib/api/cities";
 import { fetchHelicopters } from "@/lib/api/helicopters";
+import { createBookingApi } from "@/lib/api/bookings";
 import { useApiQuery } from "@/lib/api/useApiQuery";
 import { DirectoryViewSkeleton } from "@/components/ui/skeletons";
 import { formatDuration, formatNpr } from "@/lib/services/travelService";
@@ -154,32 +155,27 @@ export function HelicoptersClient() {
       : activeTour.seatSharingPriceNpr * passengers
     : 0;
 
-  const handleConfirmCharter = (e: React.FormEvent) => {
+  const handleConfirmCharter = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeTour || !contactName.trim() || !contactEmail.trim()) return;
-    const refCode = `HX-${String(Date.now()).slice(-5)}`;
-    const record: HelicopterBookingRecord = {
-      id: `bk-heli-${Date.now()}`,
-      referenceCode: refCode,
-      isDemo: true,
-      bookedAt: new Date().toISOString().slice(0, 10),
-      tourId: activeTour.id,
-      tourTitle: activeTour.title,
-      departureCity: activeTour.departureCity,
-      destinationCity: activeTour.destinationCity,
-      flightDate: searchQuery.departureDate,
-      charterMode,
-      passengers,
-      aircraft: activeTour.aircraft,
-      contactName: contactName.trim(),
-      contactEmail: contactEmail.trim(),
-      contactPhone: contactPhone.trim(),
-      totalPriceNpr: modalTotalNpr,
-      status: "Confirmed",
-    };
-    addHelicopterBooking(record);
-    setConfirmedRef(refCode);
-    goToStep(2);
+    try {
+      const result = await createBookingApi({
+        type: "helicopter",
+        tourId: activeTour.id,
+        flightDate: searchQuery.departureDate,
+        charterMode,
+        passengers,
+        contactName: contactName.trim(),
+        contactEmail: contactEmail.trim(),
+        contactPhone: contactPhone.trim(),
+      });
+      const record = result.booking.record as HelicopterBookingRecord;
+      addHelicopterBooking(record, undefined, result.trip);
+      setConfirmedRef(record.referenceCode);
+      goToStep(2);
+    } catch {
+      // Keep current step on validation error
+    }
   };
 
   const sidebar = (
@@ -229,8 +225,8 @@ export function HelicoptersClient() {
               data-id="sharing"
               type="button"
               className={`flex-1 px-3 py-1.5 rounded-none font-medium transition-colors cursor-pointer ${charterMode === "sharing"
-                  ? "text-ink font-semibold"
-                  : "text-ink-secondary hover:text-ink"
+                ? "text-ink font-semibold"
+                : "text-ink-secondary hover:text-ink"
                 }`}
             >
               Seat-sharing
@@ -239,8 +235,8 @@ export function HelicoptersClient() {
               data-id="private"
               type="button"
               className={`flex-1 px-3 py-1.5 rounded-none font-medium transition-colors cursor-pointer ${charterMode === "private"
-                  ? "text-ink font-semibold"
-                  : "text-ink-secondary hover:text-ink"
+                ? "text-ink font-semibold"
+                : "text-ink-secondary hover:text-ink"
                 }`}
             >
               Private charter
@@ -446,8 +442,8 @@ export function HelicoptersClient() {
                       type="button"
                       onClick={() => setCharterMode("sharing")}
                       className={`p-3.5 rounded-xl border text-left space-y-1 cursor-pointer ${charterMode === "sharing"
-                          ? "border-brand bg-brand-soft"
-                          : "border-line bg-surface"
+                        ? "border-brand bg-brand-soft"
+                        : "border-line bg-surface"
                         }`}
                     >
                       <span className="text-xs font-semibold text-ink block">
@@ -462,8 +458,8 @@ export function HelicoptersClient() {
                       type="button"
                       onClick={() => setCharterMode("private")}
                       className={`p-3.5 rounded-xl border text-left space-y-1 cursor-pointer ${charterMode === "private"
-                          ? "border-brand bg-brand-soft"
-                          : "border-line bg-surface"
+                        ? "border-brand bg-brand-soft"
+                        : "border-line bg-surface"
                         }`}
                     >
                       <span className="text-xs font-semibold text-ink block">

@@ -8,8 +8,9 @@ import type { HotelBookingRecord, HotelProperty } from "@/lib/types";
 import { getCityName, useCities } from "@/lib/api/cities";
 import { fetchHotelById } from "@/lib/api/hotels";
 import { useApiQuery } from "@/lib/api/useApiQuery";
+import { createBookingApi } from "@/lib/api/bookings";
+import { ApiClientError } from "@/lib/api/client";
 import { HOTEL_MEDIA } from "@/lib/config/media";
-import { SITE_CONFIG } from "@/lib/config/site";
 import { formatNpr } from "@/lib/services/travelService";
 import { useTrip } from "@/components/providers/TripProvider";
 import {
@@ -65,7 +66,7 @@ export function HotelDetailClient({ hotel: initialHotel }: { hotel: HotelPropert
   const serviceCharge = Math.round(subtotal * 0.1);
   const totalPrice = subtotal + serviceCharge;
 
-  const handleConfirm = (e: React.FormEvent) => {
+  const handleConfirm = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!guestName.trim() || !guestEmail.trim() || !guestPhone.trim()) {
       setFormError("Enter guest name, email, and phone number.");
@@ -73,35 +74,29 @@ export function HotelDetailClient({ hotel: initialHotel }: { hotel: HotelPropert
     }
     setFormError(null);
 
-    const confNum = 10000 + (Date.now() % 89999);
-    const record: HotelBookingRecord = {
-      id: `bk-htl-${Date.now()}`,
-      confirmationCode: `YT-H${confNum}`,
-      isDemo: true,
-      bookedAt: new Date().toISOString().slice(0, 10),
-      hotelId: hotel.id,
-      hotelSlug: hotel.slug,
-      hotelName: hotel.name,
-      city: hotel.city,
-      neighborhood: hotel.neighborhood,
-      coordinates: hotel.coordinates,
-      heroImage: hotel.heroImage,
-      roomId: selectedRoom.id,
-      roomName: selectedRoom.name,
-      checkInDate: searchQuery.departureDate,
-      checkOutDate: searchQuery.returnDate,
-      nights,
-      guests: searchQuery.travelers,
-      guestName: guestName.trim(),
-      guestEmail: guestEmail.trim(),
-      guestPhone: guestPhone.trim(),
-      specialRequests: specialRequests.trim() || undefined,
-      totalPriceNpr: totalPrice,
-      status: "Confirmed",
-    };
-
-    addHotelBooking(record);
-    setConfirmedBooking(record);
+    try {
+      const result = await createBookingApi({
+        type: "hotel",
+        hotelId: hotel.id,
+        roomId: selectedRoom.id,
+        checkInDate: searchQuery.departureDate,
+        checkOutDate: searchQuery.returnDate,
+        guests: searchQuery.travelers,
+        guestName: guestName.trim(),
+        guestEmail: guestEmail.trim(),
+        guestPhone: guestPhone.trim(),
+        specialRequests: specialRequests.trim() || undefined,
+      });
+      const record = result.booking.record as HotelBookingRecord;
+      addHotelBooking(record, undefined, result.trip);
+      setConfirmedBooking(record);
+    } catch (err) {
+      setFormError(
+        err instanceof ApiClientError
+          ? err.message
+          : "Could not complete hotel reservation."
+      );
+    }
   };
 
   const cityLabel = getCityName(citiesData?.cities, hotel.city);

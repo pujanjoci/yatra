@@ -17,6 +17,7 @@ import { AnimatedNumber } from "@/components/motion-primitives/animated-number";
 import { TransitionPanel } from "@/components/motion-primitives/transition-panel";
 import { getCityName, useCities } from "@/lib/api/cities";
 import { fetchRentals } from "@/lib/api/rentals";
+import { createBookingApi } from "@/lib/api/bookings";
 import { useApiQuery } from "@/lib/api/useApiQuery";
 import { DirectoryViewSkeleton } from "@/components/ui/skeletons";
 import { formatNpr } from "@/lib/services/travelService";
@@ -209,32 +210,28 @@ export function RentalsClient() {
     setConfirmedRef(null);
   };
 
-  const handleConfirmRental = (e: React.FormEvent) => {
+  const handleConfirmRental = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeVehicle || !renterName.trim() || !renterEmail.trim()) return;
-    const refCode = `VR-${String(Date.now()).slice(-5)}`;
-    const record: VehicleRentalBookingRecord = {
-      id: `bk-veh-${Date.now()}`,
-      referenceCode: refCode,
-      isDemo: true,
-      bookedAt: new Date().toISOString().slice(0, 10),
-      vehicleId: activeVehicle.id,
-      vehicleName: activeVehicle.name,
-      category: activeVehicle.category,
-      city: effectivePickupCity,
-      driveMode: effectiveDriveMode,
-      pickupDate: searchQuery.departureDate,
-      returnDate: searchQuery.returnDate,
-      days: rentalDays,
-      renterName: renterName.trim(),
-      renterEmail: renterEmail.trim(),
-      renterPhone: renterPhone.trim(),
-      totalPriceNpr: totalRentalNpr,
-      status: "Confirmed",
-    };
-    addVehicleBooking(record);
-    setConfirmedRef(refCode);
-    goToStep(2);
+    try {
+      const result = await createBookingApi({
+        type: "rental",
+        vehicleId: activeVehicle.id,
+        city: effectivePickupCity,
+        driveMode: effectiveDriveMode,
+        pickupDate: searchQuery.departureDate,
+        returnDate: searchQuery.returnDate,
+        renterName: renterName.trim(),
+        renterEmail: renterEmail.trim(),
+        renterPhone: renterPhone.trim(),
+      });
+      const record = result.booking.record as VehicleRentalBookingRecord;
+      addVehicleBooking(record, undefined, result.trip);
+      setConfirmedRef(record.referenceCode);
+      goToStep(2);
+    } catch {
+      // Keep current step on validation error
+    }
   };
 
   const sidebar = (
@@ -503,7 +500,7 @@ export function RentalsClient() {
           </motion.div>
         )}
 
-        </DirectorySidebarLayout>
+      </DirectorySidebarLayout>
 
       {/* Vehicle Reservation Sheet */}
       <BottomSheetModal

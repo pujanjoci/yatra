@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Armchair,
@@ -14,7 +14,14 @@ import {
   buildSeatMapForSchedule,
   formatNpr,
 } from "@/lib/services/travelService";
-import { CITIES } from "@/lib/data/cities";
+import { getCityName, useCities } from "@/lib/api/cities";
+import { ApiClientError, getClientTabHolderId } from "@/lib/api/client";
+import { createBookingApi } from "@/lib/api/bookings";
+import {
+  createSeatHoldApi,
+  fetchSeatAvailability,
+  releaseSeatHoldApi,
+} from "@/lib/api/seats";
 import { useTrip } from "@/components/providers/TripProvider";
 import {
   BottomSheetModal,
@@ -23,7 +30,6 @@ import {
   StepProgress,
   fieldInputClass,
 } from "@/components/ui/primitives";
-import { SITE_CONFIG } from "@/lib/config/site";
 import { TransitionPanel } from "@/components/motion-primitives/transition-panel";
 import { AnimatedNumber } from "@/components/motion-primitives/animated-number";
 
@@ -39,7 +45,27 @@ export function BusSeatSelectorModal({
   onClose: () => void;
 }) {
   const { addBusBooking } = useTrip();
-  const seats = useMemo(() => buildSeatMapForSchedule(schedule), [schedule]);
+  const { data: citiesData } = useCities();
+  const citiesMap = citiesData?.cities;
+
+  const [liveUnavailableSeatIds, setLiveUnavailableSeatIds] = useState<string[]>(
+    schedule.bookedSeatIds
+  );
+  const holdIdRef = useRef<string | null>(null);
+  const holderIdRef = useRef<string>(getClientTabHolderId());
+
+  const effectiveSchedule = useMemo(
+    () => ({
+      ...schedule,
+      bookedSeatIds: liveUnavailableSeatIds,
+    }),
+    [schedule, liveUnavailableSeatIds]
+  );
+
+  const seats = useMemo(
+    () => buildSeatMapForSchedule(effectiveSchedule),
+    [effectiveSchedule]
+  );
 
   const [step, setStep] = useState<0 | 1 | 2>(0);
   const [direction, setDirection] = useState<1 | -1>(1);
@@ -47,10 +73,35 @@ export function BusSeatSelectorModal({
     setDirection(next > step ? 1 : -1);
     setStep(next);
   };
-  const [selectedSeatIds, setSelectedSeatIds] = useState<string[]>(() => {
-    const available = seats.filter((s) => !s.isBooked);
-    return available.slice(0, Math.min(defaultTravelers, 2)).map((s) => s.id);
-  });
+  const [selectedSeatIds, setSelectedSeatIds] = useState<string[]>([]);
+
+  const refreshAvailability = useCallback(async () => {
+    try {
+      const avail = await fetchSeatAvailability({
+        type: "bus",
+        resourceId: schedule.id,
+        travelDate,
+        holderId: holderIdRef.current,
+      });
+      setLiveUnavailableSeatIds([
+        ...new Set([...avail.bookedSeatIds, ...avail.heldSeatIds]),
+      ]);
+    } catch {
+      // Keep fallback schedule availability
+    }
+  }, [schedule.id, travelDate]);
+
+  useEffect(() => {
+    void refreshAvailability();
+    return () => {
+      if (holdIdRef.current) {
+        void releaseSeatHoldApi(holdIdRef.current, holderIdRef.current).catch(
+          () => undefined
+        );
+        holdIdRef.current = null;
+      }
+    };
+  }, [refreshAvailability]);
 
   const [boardingPoint, setBoardingPoint] = useState<string>(
     `${schedule.boardingPoints[0].name} (${schedule.boardingPoints[0].time})`
@@ -66,18 +117,58 @@ export function BusSeatSelectorModal({
   const [confirmedRecord, setConfirmedRecord] =
     useState<BusBookingRecord | null>(null);
 
+  const syncSeatHold = async (nextSeatIds: string[]) => {
+    if (nextSeatIds.length === 0) {
+      if (holdIdRef.current) {
+        const prevHold = holdIdRef.current;
+        holdIdRef.current = null;
+        await releaseSeatHoldApi(prevHold, holderIdRef.current).catch(
+          () => undefined
+        );
+      }
+      return true;
+    }
+
+    try {
+      const { hold } = await createSeatHoldApi({
+        type: "bus",
+        resourceId: schedule.id,
+        travelDate,
+        seatIds: nextSeatIds,
+        holderId: holderIdRef.current,
+      });
+      holdIdRef.current = hold.id;
+      return true;
+    } catch (err) {
+      const msg =
+        err instanceof ApiClientError
+          ? err.message
+          : "Selected seat is no longer available.";
+      setFormError(msg);
+      await refreshAvailability();
+      return false;
+    }
+  };
+
   const toggleSeat = (id: string, isBooked: boolean) => {
     if (isBooked) return;
     setFormError(null);
-    setSelectedSeatIds((prev) => {
-      if (prev.includes(id)) {
-        return prev.filter((item) => item !== id);
+    const nextSeatIds = selectedSeatIds.includes(id)
+      ? selectedSeatIds.filter((item) => item !== id)
+      : selectedSeatIds.length >= 6
+        ? null
+        : [...selectedSeatIds, id];
+
+    if (nextSeatIds === null) {
+      setFormError("Select up to 6 seats per booking.");
+      return;
+    }
+
+    setSelectedSeatIds(nextSeatIds);
+    void syncSeatHold(nextSeatIds).then((ok) => {
+      if (!ok) {
+        setSelectedSeatIds((curr) => curr.filter((s) => s !== id));
       }
-      if (prev.length >= 6) {
-        setFormError("Select up to 6 seats per booking.");
-        return prev;
-      }
-      return [...prev, id];
     });
   };
 
@@ -92,46 +183,53 @@ export function BusSeatSelectorModal({
     return Object.values(grouped);
   }, [seats]);
 
-  const handleNextToDetails = () => {
+  const handleNextToDetails = async () => {
     if (selectedSeatIds.length === 0) {
       setFormError("Select at least one seat.");
       return;
     }
+    const ok = await syncSeatHold(selectedSeatIds);
+    if (!ok) return;
     setFormError(null);
     goTo(1);
   };
 
-  const handleConfirm = () => {
+  const handleConfirm = async () => {
     if (!fullName.trim() || !phone.trim() || !email.trim()) {
       setFormError("Enter passenger name, phone number, and email.");
       return;
     }
     setFormError(null);
-    const pnrNum = 10000 + (Date.now() % 89999);
-    const record: BusBookingRecord = {
-      id: `bk-bus-${Date.now()}`,
-      pnr: `YT-B${pnrNum}`,
-      isDemo: true,
-      bookedAt: new Date().toISOString().slice(0, 10),
-      travelDate,
-      schedule,
-      selectedSeatIds: [...selectedSeatIds].sort(),
-      boardingPoint,
-      droppingPoint,
-      primaryPassenger: {
-        fullName: fullName.trim(),
-        age: Number(age) || 25,
-        phone: phone.trim(),
-        email: email.trim(),
-      },
-      passengerCount: selectedSeatIds.length,
-      totalPriceNpr: totalPrice,
-      status: "Confirmed",
-    };
-
-    addBusBooking(record);
-    setConfirmedRecord(record);
-    goTo(2);
+    try {
+      const result = await createBookingApi({
+        type: "bus",
+        scheduleId: schedule.id,
+        travelDate,
+        selectedSeatIds: [...selectedSeatIds].sort(),
+        boardingPoint,
+        droppingPoint,
+        holdId: holdIdRef.current ?? undefined,
+        holderId: holderIdRef.current,
+        primaryPassenger: {
+          fullName: fullName.trim(),
+          age: Number(age) || 25,
+          phone: phone.trim(),
+          email: email.trim(),
+        },
+      });
+      holdIdRef.current = null;
+      const record = result.booking.record as BusBookingRecord;
+      addBusBooking(record, undefined, result.trip);
+      setConfirmedRecord(record);
+      goTo(2);
+    } catch (err) {
+      const msg =
+        err instanceof ApiClientError
+          ? err.message
+          : "Could not complete booking.";
+      setFormError(msg);
+      await refreshAvailability();
+    }
   };
 
   const stickyFooter =
@@ -176,7 +274,7 @@ export function BusSeatSelectorModal({
       open
       onClose={onClose}
       title={`${schedule.operatorName} · ${schedule.departureTime}`}
-      subtitle={`${CITIES[schedule.origin].name} to ${CITIES[schedule.destination].name} · ${travelDate}`}
+      subtitle={`${getCityName(citiesMap, schedule.origin)} to ${getCityName(citiesMap, schedule.destination)} · ${travelDate}`}
       maxWidthClass="max-w-2xl"
       footer={stickyFooter}
     >
@@ -457,7 +555,7 @@ export function BusSeatSelectorModal({
                     href={`/hotels?city=${schedule.destination}&checkIn=${travelDate}`}
                     className="min-h-[44px] px-4 rounded-lg bg-brand hover:bg-brand-hover text-brand-fg text-sm font-medium inline-flex items-center"
                   >
-                    Hotels in {CITIES[schedule.destination].name}
+                    Hotels in {getCityName(citiesMap, schedule.destination)}
                   </Link>
                   <Link
                     href="/my-trips"

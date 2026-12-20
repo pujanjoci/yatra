@@ -18,9 +18,10 @@ import {
 import { AnimatedBackground } from "@/components/motion-primitives/animated-background";
 import { AnimatedNumber } from "@/components/motion-primitives/animated-number";
 import { DisclosureContent } from "@/components/motion-primitives/disclosure";
-import { CITIES } from "@/lib/data/cities";
+import { getCityName, useCities } from "@/lib/api/cities";
+import { fetchDestinations } from "@/lib/api/destinations";
+import { useApiQuery } from "@/lib/api/useApiQuery";
 import { CITY_MEDIA } from "@/lib/config/media";
-import { DESTINATION_PLACES } from "@/lib/data/destinations";
 import {
   estimateLocalTransit,
   formatDuration,
@@ -41,6 +42,13 @@ export function MyTripsClient() {
     addPlaceToItinerary,
     resetDemoData,
   } = useTrip();
+
+  const { data: citiesData } = useCities();
+  const citiesMap = citiesData?.cities;
+  const { data: destData } = useApiQuery("destinations:all", (signal) =>
+    fetchDestinations({}, signal)
+  );
+  const allPlaces = useMemo(() => destData?.places ?? [], [destData]);
 
   const [tab, setTab] = useState<"upcoming" | "completed">("upcoming");
   const [expandedDays, setExpandedDays] = useState<Record<number, boolean>>({
@@ -66,10 +74,10 @@ export function MyTripsClient() {
 
   const savedPlaces = useMemo(() => {
     if (!selectedTrip) return [];
-    return DESTINATION_PLACES.filter((p) =>
+    return allPlaces.filter((p) =>
       selectedTrip.savedPlaceIds.includes(p.id)
     );
-  }, [selectedTrip]);
+  }, [selectedTrip, allPlaces]);
 
   const costSummary = useMemo(() => {
     if (!selectedTrip) {
@@ -117,18 +125,21 @@ export function MyTripsClient() {
     if (!selectedTrip) return null;
     const primaryHotel = selectedTrip.hotelBookings[0];
     if (!primaryHotel) return null;
-    const cityHubCoords = CITIES[selectedTrip.destination].coordinates;
+    const cityInfo = citiesMap?.[selectedTrip.destination];
+    if (!cityInfo) return null;
+    const cityHubCoords = cityInfo.coordinates;
     const options = estimateLocalTransit(
       selectedTrip.destination,
       cityHubCoords,
-      primaryHotel.coordinates
+      primaryHotel.coordinates,
+      cityInfo.name
     );
     return {
-      hubName: CITIES[selectedTrip.destination].popularHubs[0],
+      hubName: cityInfo.popularHubs[0],
       hotelName: primaryHotel.hotelName,
       options: options.slice(0, 2),
     };
-  }, [selectedTrip]);
+  }, [selectedTrip, citiesMap]);
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
@@ -234,7 +245,7 @@ export function MyTripsClient() {
                       CITY_MEDIA[selectedTrip.destination]?.src ??
                       selectedTrip.coverImage
                     }
-                    alt={CITIES[selectedTrip.destination].name}
+                    alt={getCityName(citiesMap, selectedTrip.destination)}
                     fill
                     sizes="64px"
                     className="object-cover"
@@ -242,9 +253,9 @@ export function MyTripsClient() {
                 </div>
                 <div>
                   <div className="flex items-center gap-2 font-display text-xl sm:text-2xl font-medium text-ink">
-                    <span>{CITIES[selectedTrip.origin].name}</span>
+                    <span>{getCityName(citiesMap, selectedTrip.origin)}</span>
                     <ArrowRight size={15} className="text-terracotta" />
-                    <span>{CITIES[selectedTrip.destination].name}</span>
+                    <span>{getCityName(citiesMap, selectedTrip.destination)}</span>
                   </div>
                   <p className="text-xs sm:text-sm text-ink-secondary mt-0.5 inline-flex items-center gap-1.5">
                     <CalendarBlank size={14} className="text-brand" />
@@ -333,7 +344,7 @@ export function MyTripsClient() {
                   (selectedTrip.vehicleBookings?.length ?? 0) === 0 ? (
                   <EmptyState
                     title="No transport booked."
-                    description={`Search buses, flights, helicopter charters, or vehicle rentals for ${CITIES[selectedTrip.destination].name}.`}
+                    description={`Search buses, flights, helicopter charters, or vehicle rentals for ${getCityName(citiesMap, selectedTrip.destination)}.`}
                   />
                 ) : (
                   <div className="rounded-xl border border-line bg-surface divide-y divide-line">
@@ -385,7 +396,7 @@ export function MyTripsClient() {
                               {vh.vehicleName}
                             </p>
                             <p className="text-xs text-ink-secondary mt-0.5">
-                              {CITIES[vh.city].name} ·{" "}
+                              {getCityName(citiesMap, vh.city)} ·{" "}
                               {vh.driveMode === "chauffeured"
                                 ? "With driver"
                                 : "Self-drive"}{" "}
@@ -516,7 +527,7 @@ export function MyTripsClient() {
                 {selectedTrip.hotelBookings.length === 0 ? (
                   <EmptyState
                     title="No hotel reserved."
-                    description={`Browse hotels in ${CITIES[selectedTrip.destination].name}.`}
+                    description={`Browse hotels in ${getCityName(citiesMap, selectedTrip.destination)}.`}
                   />
                 ) : (
                   <div className="rounded-xl border border-line bg-surface divide-y divide-line">

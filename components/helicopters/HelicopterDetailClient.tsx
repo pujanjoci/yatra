@@ -16,8 +16,9 @@ import {
 } from "@phosphor-icons/react";
 import type { HelicopterBookingRecord, HelicopterTour } from "@/lib/types";
 import { fetchHelicopterById } from "@/lib/api/helicopters";
+import { createBookingApi } from "@/lib/api/bookings";
+import { ApiClientError } from "@/lib/api/client";
 import { useApiQuery } from "@/lib/api/useApiQuery";
-import { SITE_CONFIG } from "@/lib/config/site";
 import { formatDuration, formatNpr } from "@/lib/services/travelService";
 import { useTrip } from "@/components/providers/TripProvider";
 import {
@@ -58,35 +59,34 @@ export function HelicopterDetailClient({ tour: initialTour }: { tour: Helicopter
 
   const otherTours = detailData?.related ?? [];
 
-  const handleConfirm = (e: React.FormEvent) => {
+  const handleConfirm = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!contactName.trim() || !contactEmail.trim() || !contactPhone.trim()) {
       setFormError("Enter lead passenger name, email, and phone number.");
       return;
     }
     setFormError(null);
-    const refCode = `HX-${String(Date.now()).slice(-5)}`;
-    const record: HelicopterBookingRecord = {
-      id: `bk-heli-${Date.now()}`,
-      referenceCode: refCode,
-      isDemo: true,
-      bookedAt: new Date().toISOString().slice(0, 10),
-      tourId: tour.id,
-      tourTitle: tour.title,
-      departureCity: tour.departureCity,
-      destinationCity: tour.destinationCity,
-      flightDate: searchQuery.departureDate,
-      charterMode,
-      passengers,
-      aircraft: tour.aircraft,
-      contactName: contactName.trim(),
-      contactEmail: contactEmail.trim(),
-      contactPhone: contactPhone.trim(),
-      totalPriceNpr: totalPrice,
-      status: "Confirmed",
-    };
-    addHelicopterBooking(record);
-    setConfirmed(record);
+    try {
+      const result = await createBookingApi({
+        type: "helicopter",
+        tourId: tour.id,
+        flightDate: searchQuery.departureDate,
+        charterMode,
+        passengers,
+        contactName: contactName.trim(),
+        contactEmail: contactEmail.trim(),
+        contactPhone: contactPhone.trim(),
+      });
+      const record = result.booking.record as HelicopterBookingRecord;
+      addHelicopterBooking(record, undefined, result.trip);
+      setConfirmed(record);
+    } catch (err) {
+      setFormError(
+        err instanceof ApiClientError
+          ? err.message
+          : "Could not complete helicopter charter booking."
+      );
+    }
   };
 
   const renderBookingForm = () => {

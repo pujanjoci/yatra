@@ -1,11 +1,18 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, CheckCircle } from "@phosphor-icons/react";
 import type { FlightBookingRecord, FlightOffer } from "@/lib/types";
 import { formatDuration, formatNpr } from "@/lib/services/travelService";
-import { CITIES } from "@/lib/data/cities";
+import { getCityName, useCities } from "@/lib/api/cities";
+import { ApiClientError, getClientTabHolderId } from "@/lib/api/client";
+import { createBookingApi } from "@/lib/api/bookings";
+import {
+  createSeatHoldApi,
+  fetchSeatAvailability,
+  releaseSeatHoldApi,
+} from "@/lib/api/seats";
 import { useTrip } from "@/components/providers/TripProvider";
 import {
   BottomSheetModal,
@@ -14,7 +21,6 @@ import {
   StepProgress,
   fieldInputClass,
 } from "@/components/ui/primitives";
-import { SITE_CONFIG } from "@/lib/config/site";
 import { TransitionPanel } from "@/components/motion-primitives/transition-panel";
 import { AnimatedNumber } from "@/components/motion-primitives/animated-number";
 
@@ -32,12 +38,20 @@ export function FlightBookingModal({
   onClose: () => void;
 }) {
   const { addFlightBooking } = useTrip();
+  const { data: citiesData } = useCities();
+  const citiesMap = citiesData?.cities;
   const [step, setStep] = useState<0 | 1 | 2>(0);
   const [direction, setDirection] = useState<1 | -1>(1);
   const goTo = (next: 0 | 1 | 2) => {
     setDirection(next > step ? 1 : -1);
     setStep(next);
   };
+  const [liveSeatsRemaining, setLiveSeatsRemaining] = useState(
+    offer.seatsRemaining
+  );
+  const holdIdRef = useRef<string | null>(null);
+  const holderIdRef = useRef<string>(getClientTabHolderId());
+
   const [passengers, setPassengers] = useState(
     Math.max(1, Math.min(offer.seatsRemaining, defaultPassengers))
   );
@@ -47,36 +61,87 @@ export function FlightBookingModal({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState<FlightBookingRecord | null>(null);
 
+  useEffect(() => {
+    let active = true;
+    void fetchSeatAvailability({
+      type: "flight",
+      resourceId: offer.id,
+      travelDate: departureDate,
+      holderId: holderIdRef.current,
+    })
+      .then((avail) => {
+        if (!active) return;
+        setLiveSeatsRemaining(avail.seatsRemaining);
+      })
+      .catch(() => undefined);
+
+    return () => {
+      active = false;
+      if (holdIdRef.current) {
+        void releaseSeatHoldApi(holdIdRef.current, holderIdRef.current).catch(
+          () => undefined
+        );
+        holdIdRef.current = null;
+      }
+    };
+  }, [offer.id, departureDate]);
+
   const airportFeePerPax = 200;
   const totalPrice = passengers * (offer.priceNpr + airportFeePerPax);
 
-  const handleConfirm = () => {
+  const handleContinueToDetails = async () => {
+    setErrorMsg(null);
+    try {
+      const { hold } = await createSeatHoldApi({
+        type: "flight",
+        resourceId: offer.id,
+        travelDate: departureDate,
+        seatCount: passengers,
+        holderId: holderIdRef.current,
+      });
+      holdIdRef.current = hold.id;
+      goTo(1);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof ApiClientError
+          ? err.message
+          : "Selected seats are no longer available."
+      );
+    }
+  };
+
+  const handleConfirm = async () => {
     if (!contactName.trim() || !contactEmail.trim() || !contactPhone.trim()) {
       setErrorMsg("Enter traveler name, email, and phone number.");
       return;
     }
     setErrorMsg(null);
 
-    const codeSuffix = String(1000 + (Date.now() % 8999));
-    const record: FlightBookingRecord = {
-      id: `bk-flt-${Date.now()}`,
-      pnr: `${offer.airlineCode}-${codeSuffix}`,
-      isDemo: true,
-      bookedAt: new Date().toISOString().slice(0, 10),
-      departureDate,
-      returnDate,
-      outboundFlight: offer,
-      passengers,
-      contactName: contactName.trim(),
-      contactEmail: contactEmail.trim(),
-      contactPhone: contactPhone.trim(),
-      totalPriceNpr: totalPrice,
-      status: "Confirmed",
-    };
-
-    addFlightBooking(record);
-    setConfirmed(record);
-    goTo(2);
+    try {
+      const result = await createBookingApi({
+        type: "flight",
+        flightId: offer.id,
+        departureDate,
+        returnDate,
+        passengers,
+        holdId: holdIdRef.current ?? undefined,
+        holderId: holderIdRef.current,
+        contactName: contactName.trim(),
+        contactEmail: contactEmail.trim(),
+        contactPhone: contactPhone.trim(),
+      });
+      holdIdRef.current = null;
+      const record = result.booking.record as FlightBookingRecord;
+      addFlightBooking(record, undefined, result.trip);
+      setConfirmed(record);
+      goTo(2);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof ApiClientError
+          ? err.message
+          : "Could not complete flight booking."
+      );
+    }
   };
 
   const footer =
@@ -90,7 +155,7 @@ export function FlightBookingModal({
             <AnimatedNumber value={totalPrice} format={formatNpr} />
           </span>
         </div>
-        <Button type="button" onClick={() => goTo(1)}>
+        <Button type="button" onClick={handleContinueToDetails}>
           <span>Continue</span>
           <ArrowRight size={15} />
         </Button>
@@ -102,6 +167,13 @@ export function FlightBookingModal({
           variant="outline"
           onClick={() => {
             setErrorMsg(null);
+            if (holdIdRef.current) {
+              const prevHold = holdIdRef.current;
+              holdIdRef.current = null;
+              void releaseSeatHoldApi(prevHold, holderIdRef.current).catch(
+                () => undefined
+              );
+            }
             goTo(0);
           }}
         >
@@ -153,7 +225,7 @@ export function FlightBookingModal({
                 className={fieldInputClass}
               >
                 {Array.from(
-                  { length: Math.min(6, offer.seatsRemaining) },
+                  { length: Math.max(1, Math.min(6, liveSeatsRemaining)) },
                   (_, i) => i + 1
                 ).map((n) => (
                   <option key={n} value={n}>
@@ -250,7 +322,7 @@ export function FlightBookingModal({
                 href={`/hotels?city=${offer.destination}&checkIn=${departureDate}`}
                 className="min-h-[44px] px-4 rounded-lg bg-brand hover:bg-brand-hover text-brand-fg text-sm font-medium inline-flex items-center"
               >
-                Hotels in {CITIES[offer.destination].name}
+                Hotels in {getCityName(citiesMap, offer.destination)}
               </Link>
               <Link
                 href="/my-trips"
