@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -12,11 +12,10 @@ import {
   CarProfile,
   Star,
 } from "@phosphor-icons/react";
-import { CITIES } from "@/lib/data/cities";
-import { BUS_SCHEDULES } from "@/lib/data/transport";
-import { HELICOPTER_TOURS, VEHICLE_RENTALS } from "@/lib/data/expeditions";
-import { HOTELS } from "@/lib/data/hotels";
-import { formatDuration, formatNpr } from "@/lib/services/travelService";
+import { fetchListings } from "@/lib/api/search";
+import { useApiQuery } from "@/lib/api/useApiQuery";
+import { formatNpr } from "@/lib/services/travelService";
+import { DirectoryViewSkeleton } from "@/components/ui/skeletons";
 import {
   DirectorySidebarLayout,
   type DirectoryVertical,
@@ -93,144 +92,49 @@ export function AllListingsClient() {
   const [driveMode, setDriveMode] = useState<"all" | "chauffeured" | "self-drive">("all");
   const [page, setPage] = useState(1);
 
-  const allItems = useMemo<DirectoryItem[]>(() => {
-    const busItems: DirectoryItem[] = BUS_SCHEDULES.map((b) => ({
-      id: b.id,
-      vertical: "buses",
-      title: `${b.operatorName} · ${b.busType}`,
-      subtitle: `${CITIES[b.origin].name} to ${CITIES[b.destination].name} · ${b.departureTime} (${formatDuration(b.durationMinutes)})`,
-      cityLabel: `${CITIES[b.origin].name}, ${CITIES[b.destination].name}`,
-      originCity: CITIES[b.origin].name,
-      destinationCity: CITIES[b.destination].name,
-      priceNpr: b.priceNpr,
-      priceSuffix: "per seat",
-      ratingLabel: `${b.operatorRating} (${b.reviewCount})`,
-      amenities: b.amenities,
-      tags: [b.shift, b.layoutType],
-      href: `/travel?origin=${b.origin}&destination=${b.destination}&mode=bus`,
-      ctaLabel: "Select seat",
-    }));
-
-    const heliItems: DirectoryItem[] = HELICOPTER_TOURS.map((h) => ({
-      id: h.id,
-      vertical: "helicopters",
-      title: h.title,
-      subtitle: `${h.departureHub} · ${formatDuration(h.durationMinutes)} · Up to ${h.maxPassengers} seats`,
-      cityLabel: CITIES[h.departureCity].name,
-      priceNpr: h.seatSharingPriceNpr,
-      priceSuffix: "per seat",
-      amenities: h.highlights,
-      tags: [h.regionLabel, h.aircraft],
-      image: h.image,
-      href: `/helicopters/${h.slug}`,
-      ctaLabel: "View charter",
-    }));
-
-    const hotelItems: DirectoryItem[] = HOTELS.map((ht) => ({
-      id: ht.id,
-      vertical: "hotels",
-      title: ht.name,
-      subtitle: `${ht.neighborhood}, ${CITIES[ht.city].name} · ${ht.propertyTag}`,
-      cityLabel: `${CITIES[ht.city].name} ${ht.neighborhood}`,
-      priceNpr: ht.startingPriceNpr,
-      priceSuffix: "per night",
-      ratingLabel: `${ht.guestRating} (${ht.reviewCount})`,
-      amenities: ht.amenities,
-      tags: [`${ht.starCategory}-star`],
-      image: ht.heroImage,
-      href: `/hotels/${ht.slug}`,
-      ctaLabel: "View rooms",
-    }));
-
-    const rentalItems: DirectoryItem[] = VEHICLE_RENTALS.map((v) => ({
-      id: v.id,
-      vertical: "rentals",
-      title: v.name,
-      subtitle: `${v.availableCities.map((c) => CITIES[c].name).join(", ")} · ${v.category} · ${v.seats} seats`,
-      cityLabel: v.availableCities.map((c) => CITIES[c].name).join(", "),
-      priceNpr: v.dailyRateNpr + v.driverDailyFeeNpr,
-      priceSuffix: "per day",
-      amenities: v.features,
-      tags: [
-        v.category,
-        v.supportedModes.includes("self-drive") ? "self-drive" : "chauffeured",
-      ],
-      image: v.image,
-      href: `/rentals?vehicle=${v.slug}`,
-      ctaLabel: "Reserve vehicle",
-    }));
-
-    return [...busItems, ...heliItems, ...hotelItems, ...rentalItems];
-  }, []);
-
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    const c = cityFilter.trim().toLowerCase();
-    const orig = originFilter.trim().toLowerCase();
-    const dest = destinationFilter.trim().toLowerCase();
-    const min = minPrice.trim() ? Number(minPrice) : null;
-    const max = maxPrice.trim() ? Number(maxPrice) : null;
-
-    return allItems.filter((item) => {
-      if (vertical !== "all" && item.vertical !== vertical) return false;
-      if (q) {
-        const hay = `${item.title} ${item.subtitle} ${item.amenities.join(" ")}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      if (c && !item.cityLabel.toLowerCase().includes(c)) return false;
-      if (min !== null && !Number.isNaN(min) && item.priceNpr < min) return false;
-      if (max !== null && !Number.isNaN(max) && item.priceNpr > max) return false;
-
-      if (vertical === "buses") {
-        if (orig && !(item.originCity ?? "").toLowerCase().includes(orig)) {
-          return false;
-        }
-        if (dest && !(item.destinationCity ?? "").toLowerCase().includes(dest)) {
-          return false;
-        }
-      }
-
-      if (vertical === "hotels" && minStars > 0) {
-        const hasStar = item.tags.some((t) => {
-          const n = parseInt(t, 10);
-          return !Number.isNaN(n) && n >= minStars;
-        });
-        if (!hasStar) return false;
-      }
-
-      if (vertical === "rentals" && driveMode === "self-drive") {
-        if (!item.tags.includes("self-drive")) return false;
-      }
-
-      if (selectedAmenities.length > 0) {
-        const joined = item.amenities.join(" ").toLowerCase();
-        for (const am of selectedAmenities) {
-          if (!joined.includes(am.toLowerCase())) return false;
-        }
-      }
-
-      return true;
-    });
-  }, [
-    allItems,
+  const minPriceNum = minPrice.trim() ? Number(minPrice) : undefined;
+  const maxPriceNum = maxPrice.trim() ? Number(maxPrice) : undefined;
+  const listingsKey = JSON.stringify({
     vertical,
-    search,
-    cityFilter,
-    minPrice,
-    maxPrice,
-    originFilter,
-    destinationFilter,
-    selectedAmenities,
+    q: search.trim(),
+    city: cityFilter.trim(),
+    minPrice: minPriceNum,
+    maxPrice: maxPriceNum,
+    origin: originFilter.trim(),
+    destination: destinationFilter.trim(),
+    amenities: selectedAmenities,
     minStars,
     driveMode,
-  ]);
+    page,
+    pageSize: PAGE_SIZE,
+  });
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const paginated = filtered.slice(
-    (safePage - 1) * PAGE_SIZE,
-    safePage * PAGE_SIZE
+  const { data: listingsResult, isLoading: isListingsLoading } = useApiQuery(
+    `listings:${listingsKey}`,
+    (signal) =>
+      fetchListings(
+        {
+          vertical,
+          q: search.trim(),
+          city: cityFilter.trim(),
+          minPrice: minPriceNum,
+          maxPrice: maxPriceNum,
+          origin: originFilter.trim(),
+          destination: destinationFilter.trim(),
+          amenities: selectedAmenities,
+          minStars,
+          driveMode,
+          page,
+          pageSize: PAGE_SIZE,
+        },
+        signal
+      )
   );
+
+  const paginated = listingsResult?.items ?? [];
+  const totalResults = listingsResult?.pagination?.total ?? paginated.length;
+  const totalPages = listingsResult?.pagination?.totalPages ?? 1;
+  const safePage = listingsResult?.pagination?.page ?? page;
 
   const toggleAmenity = (label: string) => {
     setPage(1);
@@ -469,14 +373,16 @@ export function AllListingsClient() {
       sidebar={sidebar}
       mobileFilterCount={activeFilterCount}
       onResetFilters={resetFilters}
-      resultCount={filtered.length}
+      resultCount={totalResults}
       pagination={{
         page: safePage,
         totalPages,
         onPageChange: setPage,
       }}
     >
-      {paginated.length === 0 ? (
+      {isListingsLoading && !listingsResult ? (
+        <DirectoryViewSkeleton />
+      ) : paginated.length === 0 ? (
         <Card className="p-8 text-center space-y-2">
           <p className="text-sm font-semibold text-ink">
             No matching listings found
