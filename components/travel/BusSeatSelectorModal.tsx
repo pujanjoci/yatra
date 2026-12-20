@@ -36,7 +36,7 @@ import { AnimatedNumber } from "@/components/motion-primitives/animated-number";
 export function BusSeatSelectorModal({
   schedule,
   travelDate,
-  defaultTravelers,
+  defaultTravelers: _defaultTravelers,
   onClose,
 }: {
   schedule: BusSchedule;
@@ -44,6 +44,7 @@ export function BusSeatSelectorModal({
   defaultTravelers: number;
   onClose: () => void;
 }) {
+  void _defaultTravelers;
   const { addBusBooking } = useTrip();
   const { data: citiesData } = useCities();
   const citiesMap = citiesData?.cities;
@@ -92,10 +93,11 @@ export function BusSeatSelectorModal({
   }, [schedule.id, travelDate]);
 
   useEffect(() => {
+    const holderId = holderIdRef.current;
     void refreshAvailability();
     return () => {
       if (holdIdRef.current) {
-        void releaseSeatHoldApi(holdIdRef.current, holderIdRef.current).catch(
+        void releaseSeatHoldApi(holdIdRef.current, holderId).catch(
           () => undefined
         );
         holdIdRef.current = null;

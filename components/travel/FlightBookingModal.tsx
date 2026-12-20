@@ -63,11 +63,12 @@ export function FlightBookingModal({
 
   useEffect(() => {
     let active = true;
+    const holderId = holderIdRef.current;
     void fetchSeatAvailability({
       type: "flight",
       resourceId: offer.id,
       travelDate: departureDate,
-      holderId: holderIdRef.current,
+      holderId,
     })
       .then((avail) => {
         if (!active) return;
@@ -78,7 +79,7 @@ export function FlightBookingModal({
     return () => {
       active = false;
       if (holdIdRef.current) {
-        void releaseSeatHoldApi(holdIdRef.current, holderIdRef.current).catch(
+        void releaseSeatHoldApi(holdIdRef.current, holderId).catch(
           () => undefined
         );
         holdIdRef.current = null;

@@ -28,24 +28,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 
-interface DirectoryItem {
-  id: string;
-  vertical: Exclude<DirectoryVertical, "all">;
-  title: string;
-  subtitle: string;
-  cityLabel: string;
-  originCity?: string;
-  destinationCity?: string;
-  priceNpr: number;
-  priceSuffix: string;
-  ratingLabel?: string;
-  amenities: string[];
-  tags: string[];
-  image?: string;
-  href: string;
-  ctaLabel: string;
-}
-
 const BUS_AMENITY_OPTIONS = [
   "Air Conditioning",
   "Wi-Fi",

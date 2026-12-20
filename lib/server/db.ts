@@ -26,7 +26,9 @@ function getGlobalState(): GlobalDbState {
 export function getDbFilePath(): string {
   const custom = process.env.FAKE_DB_PATH?.trim();
   if (custom) {
-    return path.isAbsolute(custom) ? custom : path.join(process.cwd(), custom);
+    return path.isAbsolute(custom)
+      ? custom
+      : path.join(/*turbopackIgnore: true*/ process.cwd(), custom);
   }
   return path.join(process.cwd(), ".data", "db.json");
 }
