@@ -6,7 +6,6 @@ import type {
   ItineraryItem,
   LocalTransitEstimate,
 } from "@/lib/types";
-import { CITIES } from "@/lib/data/cities";
 
 /**
  * Generates an interactive seat matrix matching Nepal tourist coaches:
@@ -107,8 +106,11 @@ export function sortItineraryItemsByProximity(
 export function estimateLocalTransit(
   city: CityId,
   fromCoords: Coordinates,
-  toCoords: Coordinates
+  toCoords: Coordinates,
+  cityName?: string
 ): LocalTransitEstimate[] {
+  const displayCity =
+    cityName ?? city.charAt(0).toUpperCase() + city.slice(1);
   const distanceKm = calculateRoadDistanceKm(fromCoords, toCoords);
   const rideShareSupported = city === "kathmandu" || city === "pokhara" || city === "chitwan";
 
@@ -131,7 +133,7 @@ export function estimateLocalTransit(
       availabilityNote:
         city === "kathmandu"
           ? "Fastest through valley traffic; widely available in Kathmandu & Lalitpur"
-          : `Active across central ${CITIES[city].name} corridors`,
+          : `Active across central ${displayCity} corridors`,
       honestDisclosure:
         "Estimated fare based on typical Nepal per-km rates. Opens external Pathao website/app.",
     });

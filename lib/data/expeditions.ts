@@ -1,5 +1,6 @@
-import type { HelicopterTour, VehicleRental } from "@/lib/types";
-import { HELICOPTER_MEDIA, VEHICLE_MEDIA } from "@/lib/config/media";
+import type { HelicopterTour } from "@/lib/types";
+import { HELICOPTER_MEDIA } from "@/lib/config/media";
+export { VEHICLE_RENTALS } from "./rentals";
 
 export const HELICOPTER_TOURS: HelicopterTour[] = [
   {
@@ -105,93 +106,5 @@ export const HELICOPTER_TOURS: HelicopterTour[] = [
     image: HELICOPTER_MEDIA["heli-langtang-gosainkunda"].src,
     shortSummary:
       "Half-morning helicopter flight north of Kathmandu Valley to high glacial lakes and Langtang Lirung.",
-  },
-];
-
-export const VEHICLE_RENTALS: VehicleRental[] = [
-  {
-    id: "veh-prado-4x4",
-    slug: "toyota-land-cruiser-prado-4x4",
-    name: "Toyota Land Cruiser Prado 4x4",
-    category: "4x4 SUV",
-    transmission: "Automatic",
-    fuelType: "Diesel",
-    seats: 5,
-    luggageBags: 5,
-    supportedModes: ["chauffeured", "self-drive"],
-    availableCities: ["kathmandu", "pokhara", "mustang"],
-    dailyRateNpr: 18500,
-    driverDailyFeeNpr: 3000,
-    idealFor: "Mustang passes, hill highways & private overland",
-    features: ["Full-time 4WD", "High ground clearance", "Roof carrier", "AC"],
-    image: VEHICLE_MEDIA["veh-prado-4x4"].src,
-  },
-  {
-    id: "veh-scorpio-4wd",
-    slug: "mahindra-scorpio-n-4wd",
-    name: "Mahindra Scorpio-N 4WD",
-    category: "4x4 SUV",
-    transmission: "Manual",
-    fuelType: "Diesel",
-    seats: 7,
-    luggageBags: 4,
-    supportedModes: ["chauffeured", "self-drive"],
-    availableCities: ["kathmandu", "pokhara", "chitwan", "mustang"],
-    dailyRateNpr: 11500,
-    driverDailyFeeNpr: 2500,
-    idealFor: "Pokhara-Kathmandu highway, Chitwan & family trips",
-    features: ["4WD low-range", "7 seats", "Dual-zone AC", "Highway ready"],
-    image: VEHICLE_MEDIA["veh-scorpio-4wd"].src,
-  },
-  {
-    id: "veh-creta-ev",
-    slug: "hyundai-kona-electric-suv",
-    name: "Hyundai Kona Electric SUV",
-    category: "Electric SUV",
-    transmission: "Automatic",
-    fuelType: "Electric",
-    seats: 5,
-    luggageBags: 3,
-    supportedModes: ["self-drive", "chauffeured"],
-    availableCities: ["kathmandu", "pokhara", "nagarkot"],
-    dailyRateNpr: 7800,
-    driverDailyFeeNpr: 2200,
-    idealFor: "Kathmandu Valley, Patan, Bhaktapur & Nagarkot ridge",
-    features: ["300+ km range", "Fast-charge cable", "Quiet cabin", "CarPlay"],
-    image: VEHICLE_MEDIA["veh-creta-ev"].src,
-  },
-  {
-    id: "veh-himalayan-450",
-    slug: "royal-enfield-himalayan-450",
-    name: "Royal Enfield Himalayan 450",
-    category: "Mountain Motorbike",
-    transmission: "Manual",
-    fuelType: "Petrol",
-    seats: 2,
-    luggageBags: 2,
-    supportedModes: ["self-drive"],
-    availableCities: ["pokhara", "kathmandu", "mustang"],
-    dailyRateNpr: 4200,
-    driverDailyFeeNpr: 0,
-    idealFor: "Lower Mustang, Begnas loop & solo ridge touring",
-    features: ["Dual-channel ABS", "Pannier racks", "Helmets included", "Phone mount"],
-    image: VEHICLE_MEDIA["veh-himalayan-450"].src,
-  },
-  {
-    id: "veh-hiace-van",
-    slug: "toyota-hiace-grand-cabin",
-    name: "Toyota HiAce Grand Cabin",
-    category: "Group Van",
-    transmission: "Manual",
-    fuelType: "Diesel",
-    seats: 12,
-    luggageBags: 10,
-    supportedModes: ["chauffeured"],
-    availableCities: ["kathmandu", "pokhara", "chitwan", "lumbini", "nagarkot"],
-    dailyRateNpr: 13500,
-    driverDailyFeeNpr: 2500,
-    idealFor: "Trekking teams, extended families & airport transfers",
-    features: ["12 reclining seats", "Large boot", "Full AC", "Experienced driver"],
-    image: VEHICLE_MEDIA["veh-hiace-van"].src,
   },
 ];

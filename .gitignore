@@ -33,6 +33,9 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 
+# fake backend file store
+/.data/
+
 # vercel
 .vercel
 
