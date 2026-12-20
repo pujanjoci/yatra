@@ -204,138 +204,138 @@ export function FlightBookingModal({
 
         <TransitionPanel activeIndex={step} direction={direction}>
           {[
-          <div key="summary" className="space-y-4">
-            <div className="p-4 rounded-xl border border-line bg-canvas space-y-1.5 text-sm">
-              <p className="font-semibold text-ink">
-                {offer.departureTime} {offer.originAirport} to{" "}
-                {offer.arrivalTime} {offer.destinationAirport} (
-                {formatDuration(offer.durationMinutes)})
-              </p>
-              <p className="text-xs text-ink-secondary">
-                {offer.aircraft} · {offer.cabinBaggageKg}kg cabin +{" "}
-                {offer.checkedBaggageKg}kg checked ·{" "}
-                {offer.refundable ? "Refundable" : "Non-refundable"}
-              </p>
-            </div>
-
-            <FormField id="flt-passengers" label="Travelers">
-              <select
-                id="flt-passengers"
-                value={passengers}
-                onChange={(e) => setPassengers(Number(e.target.value))}
-                className={fieldInputClass}
-              >
-                {Array.from(
-                  { length: Math.max(1, Math.min(6, liveSeatsRemaining)) },
-                  (_, i) => i + 1
-                ).map((n) => (
-                  <option key={n} value={n}>
-                    {n} {n === 1 ? "traveler" : "travelers"}
-                  </option>
-                ))}
-              </select>
-            </FormField>
-
-            <div className="rounded-xl border border-line divide-y divide-line text-sm">
-              <div className="p-3 flex justify-between">
-                <span className="text-ink-secondary">
-                  Fare ({passengers} x {formatNpr(offer.priceNpr)})
-                </span>
-                <span className="font-mono text-ink">
-                  {formatNpr(passengers * offer.priceNpr)}
-                </span>
+            <div key="summary" className="space-y-4">
+              <div className="p-4 rounded-xl border border-line bg-canvas space-y-1.5 text-sm">
+                <p className="font-semibold text-ink">
+                  {offer.departureTime} {offer.originAirport} to{" "}
+                  {offer.arrivalTime} {offer.destinationAirport} (
+                  {formatDuration(offer.durationMinutes)})
+                </p>
+                <p className="text-xs text-ink-secondary">
+                  {offer.aircraft} · {offer.cabinBaggageKg}kg cabin +{" "}
+                  {offer.checkedBaggageKg}kg checked ·{" "}
+                  {offer.refundable ? "Refundable" : "Non-refundable"}
+                </p>
               </div>
-              <div className="p-3 flex justify-between">
-                <span className="text-ink-secondary">
-                  Terminal fee ({passengers} x {formatNpr(airportFeePerPax)})
-                </span>
-                <span className="font-mono text-ink">
-                  {formatNpr(passengers * airportFeePerPax)}
-                </span>
-              </div>
-              <div className="p-3 flex justify-between font-semibold text-ink">
-                <span>Total</span>
-                <span className="font-mono">{formatNpr(totalPrice)}</span>
-              </div>
-            </div>
-          </div>,
 
-          <div key="details" className="space-y-4">
-            <FormField id="flt-name" label="Full name">
-              <input
-                id="flt-name"
-                type="text"
-                required
-                value={contactName}
-                onChange={(e) => setContactName(e.target.value)}
-                className={fieldInputClass}
-              />
-            </FormField>
+              <FormField id="flt-passengers" label="Travelers">
+                <select
+                  id="flt-passengers"
+                  value={passengers}
+                  onChange={(e) => setPassengers(Number(e.target.value))}
+                  className={fieldInputClass}
+                >
+                  {Array.from(
+                    { length: Math.max(1, Math.min(6, liveSeatsRemaining)) },
+                    (_, i) => i + 1
+                  ).map((n) => (
+                    <option key={n} value={n}>
+                      {n} {n === 1 ? "traveler" : "travelers"}
+                    </option>
+                  ))}
+                </select>
+              </FormField>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <FormField id="flt-email" label="Email">
+              <div className="rounded-xl border border-line divide-y divide-line text-sm">
+                <div className="p-3 flex justify-between">
+                  <span className="text-ink-secondary">
+                    Fare ({passengers} x {formatNpr(offer.priceNpr)})
+                  </span>
+                  <span className="font-mono text-ink">
+                    {formatNpr(passengers * offer.priceNpr)}
+                  </span>
+                </div>
+                <div className="p-3 flex justify-between">
+                  <span className="text-ink-secondary">
+                    Terminal fee ({passengers} x {formatNpr(airportFeePerPax)})
+                  </span>
+                  <span className="font-mono text-ink">
+                    {formatNpr(passengers * airportFeePerPax)}
+                  </span>
+                </div>
+                <div className="p-3 flex justify-between font-semibold text-ink">
+                  <span>Total</span>
+                  <span className="font-mono">{formatNpr(totalPrice)}</span>
+                </div>
+              </div>
+            </div>,
+
+            <div key="details" className="space-y-4">
+              <FormField id="flt-name" label="Full name">
                 <input
-                  id="flt-email"
-                  type="email"
+                  id="flt-name"
+                  type="text"
                   required
-                  value={contactEmail}
-                  onChange={(e) => setContactEmail(e.target.value)}
+                  value={contactName}
+                  onChange={(e) => setContactName(e.target.value)}
                   className={fieldInputClass}
                 />
               </FormField>
 
-              <FormField id="flt-phone" label="Phone number">
-                <input
-                  id="flt-phone"
-                  type="tel"
-                  required
-                  value={contactPhone}
-                  onChange={(e) => setContactPhone(e.target.value)}
-                  className={`${fieldInputClass} font-mono`}
-                />
-              </FormField>
-            </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <FormField id="flt-email" label="Email">
+                  <input
+                    id="flt-email"
+                    type="email"
+                    required
+                    value={contactEmail}
+                    onChange={(e) => setContactEmail(e.target.value)}
+                    className={fieldInputClass}
+                  />
+                </FormField>
 
-            {errorMsg && (
-              <p
-                role="alert"
-                className="text-xs font-medium text-red-600 dark:text-red-400"
-              >
-                {errorMsg}
-              </p>
-            )}
-          </div>,
-
-          confirmed ? (
-          <div key="done" className="space-y-4">
-            <div className="p-4 rounded-xl border border-line bg-canvas space-y-2">
-              <div className="flex items-center gap-2 text-ink">
-                <CheckCircle size={20} weight="fill" className="text-brand" />
-                <h3 className="text-base font-semibold">
-                  Flight confirmed ·{" "}
-                  <span className="font-mono">{confirmed.pnr}</span>
-                </h3>
+                <FormField id="flt-phone" label="Phone number">
+                  <input
+                    id="flt-phone"
+                    type="tel"
+                    required
+                    value={contactPhone}
+                    onChange={(e) => setContactPhone(e.target.value)}
+                    className={`${fieldInputClass} font-mono`}
+                  />
+                </FormField>
               </div>
-            </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <Link
-                href={`/hotels?city=${offer.destination}&checkIn=${departureDate}`}
-                className="min-h-[44px] px-4 rounded-lg bg-brand hover:bg-brand-hover text-brand-fg text-sm font-medium inline-flex items-center"
-              >
-                Hotels in {getCityName(citiesMap, offer.destination)}
-              </Link>
-              <Link
-                href="/my-trips"
-                className="min-h-[44px] px-4 rounded-lg border border-line-strong bg-surface text-sm font-medium text-ink inline-flex items-center"
-              >
-                View trip
-              </Link>
-            </div>
-          </div>
-          ) : (
-            <div key="done" />
-          ),
+              {errorMsg && (
+                <p
+                  role="alert"
+                  className="text-xs font-medium text-red-600 dark:text-red-400"
+                >
+                  {errorMsg}
+                </p>
+              )}
+            </div>,
+
+            confirmed ? (
+              <div key="done" className="space-y-4">
+                <div className="p-4 rounded-xl border border-line bg-canvas space-y-2">
+                  <div className="flex items-center gap-2 text-ink">
+                    <CheckCircle size={20} weight="fill" className="text-brand" />
+                    <h3 className="text-base font-semibold">
+                      Flight confirmed ·{" "}
+                      <span className="font-mono">{confirmed.pnr}</span>
+                    </h3>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    href={`/hotels?city=${offer.destination}&checkIn=${departureDate}`}
+                    className="min-h-[44px] px-4 rounded-lg bg-brand hover:bg-brand-hover text-brand-fg text-sm font-medium inline-flex items-center"
+                  >
+                    Hotels in {getCityName(citiesMap, offer.destination)}
+                  </Link>
+                  <Link
+                    href="/my-trips"
+                    className="min-h-[44px] px-4 rounded-lg border border-line-strong bg-surface text-sm font-medium text-ink inline-flex items-center"
+                  >
+                    View trip
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              <div key="done" />
+            ),
           ]}
         </TransitionPanel>
       </div>
