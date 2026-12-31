@@ -1,4 +1,5 @@
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { createSeedDatabase, type DatabaseSchema } from "./seed";
 
@@ -6,6 +7,7 @@ interface GlobalDbState {
   cache: DatabaseSchema | null;
   cachePath: string | null;
   writeChain: Promise<void>;
+  readOnlyFallbackWarned: boolean;
 }
 
 const globalForDb = globalThis as typeof globalThis & {
@@ -18,9 +20,19 @@ function getGlobalState(): GlobalDbState {
       cache: null,
       cachePath: null,
       writeChain: Promise.resolve(),
+      readOnlyFallbackWarned: false,
     };
   }
   return globalForDb.__onceNepalDb;
+}
+
+function isServerlessRuntime(): boolean {
+  return Boolean(
+    process.env.VERCEL ||
+      process.env.AWS_LAMBDA_FUNCTION_NAME ||
+      process.env.NETLIFY ||
+      process.env.RENDER
+  );
 }
 
 export function getDbFilePath(): string {
@@ -30,7 +42,24 @@ export function getDbFilePath(): string {
       ? custom
       : path.join(/*turbopackIgnore: true*/ process.cwd(), custom);
   }
+  if (isServerlessRuntime()) {
+    return path.join(os.tmpdir(), "oncenepal", "db.json");
+  }
   return path.join(process.cwd(), ".data", "db.json");
+}
+
+async function persistDb(filePath: string, data: DatabaseSchema): Promise<void> {
+  try {
+    await writeJsonAtomic(filePath, data);
+  } catch (error) {
+    const state = getGlobalState();
+    if (!state.readOnlyFallbackWarned) {
+      state.readOnlyFallbackWarned = true;
+      console.warn(
+        `[fake-db] Could not persist to "${filePath}" (${error instanceof Error ? error.message : String(error)}). Falling back to in-memory storage.`
+      );
+    }
+  }
 }
 
 async function writeJsonAtomic(filePath: string, data: DatabaseSchema): Promise<void> {
@@ -88,7 +117,7 @@ async function loadOrSeedDb(filePath: string): Promise<DatabaseSchema> {
   }
 
   const seeded = createSeedDatabase();
-  await writeJsonAtomic(filePath, seeded);
+  await persistDb(filePath, seeded);
   state.cache = seeded;
   state.cachePath = filePath;
   return seeded;
@@ -109,7 +138,7 @@ export async function mutateDb<T>(
     const db = await loadOrSeedDb(filePath);
     const workingCopy = structuredClone(db);
     const result = await mutator(workingCopy);
-    await writeJsonAtomic(filePath, workingCopy);
+    await persistDb(filePath, workingCopy);
     state.cache = workingCopy;
     state.cachePath = filePath;
     return result;
@@ -129,7 +158,7 @@ export async function resetDb(): Promise<DatabaseSchema> {
 
   const task = state.writeChain.then(async () => {
     const seeded = createSeedDatabase();
-    await writeJsonAtomic(filePath, seeded);
+    await persistDb(filePath, seeded);
     state.cache = seeded;
     state.cachePath = filePath;
     return seeded;
