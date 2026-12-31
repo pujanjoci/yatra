@@ -414,7 +414,7 @@ export function ExploreClient() {
         type="button"
         onClick={() => setMobileFiltersOpen(true)}
         aria-label="Open filters"
-        className="lg:hidden fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 h-12 px-4 rounded-full bg-brand hover:bg-brand-hover text-brand-fg shadow-float inline-flex items-center gap-2 text-sm font-medium active:scale-[0.97] transition-transform cursor-pointer"
+        className="lg:hidden fixed right-4 bottom-[calc(6.25rem+env(safe-area-inset-bottom))] md:bottom-6 z-40 h-12 px-4 rounded-full bg-brand hover:bg-brand-hover text-brand-fg shadow-float inline-flex items-center gap-2 text-sm font-medium active:scale-[0.97] transition-transform cursor-pointer"
       >
         <Faders size={18} weight="bold" />
         <span>Filters</span>
