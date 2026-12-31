@@ -244,94 +244,83 @@ export function HomeClient() {
 
   return (
     <div className="bg-canvas text-ink">
-      {/* 1. Editorial Studio-Proof Hero with Quote & Live Playing Video */}
+      {/* 1. Full-Bleed Atmospheric Hero with Editorial Quote & Search */}
       <section
         id="hero-section"
-        className="relative flex min-h-[calc(100dvh-4rem)] flex-col justify-start overflow-x-clip border-b border-line bg-canvas pt-16 pb-32 sm:justify-center sm:py-10 lg:py-12"
+        className="relative flex min-h-[calc(100dvh-4rem)] flex-col overflow-hidden border-b border-line bg-black"
       >
-        <div
-          aria-hidden="true"
-          className="studio-proof studio-proof-fade pointer-events-none absolute inset-x-0 top-0 h-[440px]"
-        />
+        {/* Full-bleed edge-to-edge background video */}
+        <HeroBackgroundVideo />
 
-        <div className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 flex-col justify-start px-4 sm:justify-center sm:px-10 lg:px-16">
-          <div className="grid gap-4 sm:gap-5 lg:grid-cols-12 lg:items-end lg:gap-10">
-            <div className="lg:col-span-8">
-              <h1 className="max-w-[18ch] font-display font-normal text-[2.25rem] text-ink leading-[1.06] tracking-[-0.025em] sm:text-6xl lg:text-[4.25rem] xl:text-[4.75rem]">
-                Book travel across Nepal.
-              </h1>
-            </div>
-            <div className="space-y-3.5 lg:col-span-4 lg:pb-1.5">
+        <div className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 flex-col justify-between gap-10 px-4 pt-20 pb-28 sm:px-10 sm:pt-20 sm:pb-10 lg:px-16 lg:pt-24 lg:pb-12">
+          {/* Editorial Headline & Quote lockup */}
+          <div className="my-auto max-w-4xl space-y-5 sm:space-y-6">
+            <h1 className="max-w-[14ch] text-balance font-display font-normal text-[2.5rem] text-white leading-[1.04] tracking-[-0.025em] drop-shadow-[0_2px_18px_rgba(0,0,0,0.3)] sm:text-6xl lg:text-[4.5rem] xl:text-[5rem]">
+              Book travel across Nepal.
+            </h1>
+            <div className="space-y-3.5">
               <div aria-hidden="true" className="studio-guide w-12" />
-              <p className="max-w-[34ch] text-base text-ink-secondary leading-[1.6]">
+              <p className="max-w-[38ch] text-base sm:text-lg text-white/90 leading-[1.6] drop-shadow-[0_1px_10px_rgba(0,0,0,0.32)]">
                 Find discounted air tickets, hotels, tours, activities, and
                 rentals all over Nepal. Book with confidence.
               </p>
             </div>
           </div>
 
-          <div className="mt-6 sm:mt-7 lg:mt-8">
-            <figure className="studio-crop">
-              <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[2px] border border-ink/15 bg-ink sm:aspect-[21/9] lg:min-h-[420px] xl:min-h-[480px]">
-                <HeroBackgroundVideo />
-              </div>
-            </figure>
-
-            {/* Overlapping Studio-Sheet Search Bar */}
-            <div className="relative z-20 mx-auto mt-6 w-full sm:-mt-10 sm:max-w-[96%] lg:-mt-14 lg:max-w-[94%]">
-              {/* Mobile: Centered rounded outer navigation div (inner buttons untouched) */}
-              <div className="sm:hidden studio-sheet mx-auto w-full max-w-sm !rounded-2xl p-3.5 space-y-3">
-                <button
-                  type="button"
-                  onClick={() => openMobileSearch("bus")}
-                  aria-label="Search travel across Nepal"
-                  className="w-full min-h-[48px] px-3.5 py-2 rounded-[2px] border border-line bg-canvas flex items-center justify-between gap-3 text-left active:scale-[0.99] transition-transform cursor-pointer"
-                >
-                  <span className="flex items-center gap-3 min-w-0">
-                    <span className="w-8 h-8 rounded-[2px] bg-brand text-brand-fg flex items-center justify-center shrink-0">
-                      <MagnifyingGlass size={15} weight="bold" />
-                    </span>
-                    <span className="text-sm font-medium text-ink truncate">
-                      {getCityName(citiesMap, searchQuery.origin)} to{" "}
-                      {getCityName(citiesMap, searchQuery.destination)}
-                    </span>
+          {/* Search Surface anchored at bottom of hero frame */}
+          <div className="relative z-20 mx-auto w-full sm:max-w-[98%] lg:max-w-full">
+            {/* Mobile: Centered rounded outer navigation div (inner buttons untouched) */}
+            <div className="sm:hidden studio-sheet mx-auto w-full max-w-sm !rounded-2xl p-3.5 space-y-3 shadow-overlay">
+              <button
+                type="button"
+                onClick={() => openMobileSearch("bus")}
+                aria-label="Search travel across Nepal"
+                className="w-full min-h-[48px] px-3.5 py-2 rounded-[2px] border border-line bg-canvas flex items-center justify-between gap-3 text-left active:scale-[0.99] transition-transform cursor-pointer"
+              >
+                <span className="flex items-center gap-3 min-w-0">
+                  <span className="w-8 h-8 rounded-[2px] bg-brand text-brand-fg flex items-center justify-center shrink-0">
+                    <MagnifyingGlass size={15} weight="bold" />
                   </span>
-                  <ArrowRight size={15} className="text-ink-secondary shrink-0" />
-                </button>
+                  <span className="text-sm font-medium text-ink truncate">
+                    {getCityName(citiesMap, searchQuery.origin)} to{" "}
+                    {getCityName(citiesMap, searchQuery.destination)}
+                  </span>
+                </span>
+                <ArrowRight size={15} className="text-ink-secondary shrink-0" />
+              </button>
 
-                <div className="grid grid-cols-5 gap-2">
-                  {(
-                    [
-                      { id: "bus", label: "Buses", icon: Bus },
-                      { id: "flight", label: "Flights", icon: AirplaneTilt },
-                      { id: "hotel", label: "Hotels", icon: Bed },
-                      { id: "helicopter", label: "Heli", icon: AirplaneInFlight },
-                      { id: "rental", label: "Rentals", icon: CarProfile },
-                    ] as const
-                  ).map((item) => {
-                    const Icon = item.icon;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => openMobileSearch(item.id)}
-                        aria-label={`Search ${item.label}`}
-                        className="min-h-[44px] rounded-[2px] border border-line bg-surface hover:border-ink/40 hover:bg-band text-ink flex flex-col items-center justify-center gap-0.5 py-1.5 transition-colors cursor-pointer"
-                      >
-                        <Icon size={17} weight="regular" />
-                        <span className="text-[11px] font-medium text-ink-secondary">
-                          {item.label}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+              <div className="grid grid-cols-5 gap-2">
+                {(
+                  [
+                    { id: "bus", label: "Buses", icon: Bus },
+                    { id: "flight", label: "Flights", icon: AirplaneTilt },
+                    { id: "hotel", label: "Hotels", icon: Bed },
+                    { id: "helicopter", label: "Heli", icon: AirplaneInFlight },
+                    { id: "rental", label: "Rentals", icon: CarProfile },
+                  ] as const
+                ).map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => openMobileSearch(item.id)}
+                      aria-label={`Search ${item.label}`}
+                      className="min-h-[44px] rounded-[2px] border border-line bg-surface hover:border-ink/40 hover:bg-band text-ink flex flex-col items-center justify-center gap-0.5 py-1.5 transition-colors cursor-pointer"
+                    >
+                      <Icon size={17} weight="regular" />
+                      <span className="text-[11px] font-medium text-ink-secondary">
+                        {item.label}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
+            </div>
 
-              {/* Tablet & Desktop: Full inline multi-modal search sheet */}
-              <div className="hidden sm:block studio-sheet px-5 py-4 lg:px-7 lg:py-5">
-                <UnifiedSearchBar defaultMode="hotel" embedded />
-              </div>
+            {/* Tablet & Desktop: Full inline multi-modal search sheet */}
+            <div className="hidden sm:block studio-sheet px-5 py-4 lg:px-7 lg:py-5 shadow-overlay">
+              <UnifiedSearchBar defaultMode="hotel" embedded />
             </div>
           </div>
         </div>

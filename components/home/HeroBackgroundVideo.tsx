@@ -190,12 +190,13 @@ export function HeroBackgroundVideo() {
           );
         })}
 
-        {/* Atmospheric scrim for reliable contrast */}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/15 to-black/45" />
+        {/* Atmospheric scrim tuned for crisp headline & search-sheet contrast */}
+        <div className="absolute inset-0 bg-gradient-to-b from-black/52 via-black/28 to-black/68" />
+        <div className="absolute inset-0 bg-gradient-to-r from-black/38 via-black/10 to-transparent" />
       </div>
 
       {/* Subtle scene indicator & play/pause control */}
-      <div className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 z-20 flex items-center gap-2">
+      <div className="absolute top-4 right-4 sm:top-6 sm:right-8 lg:right-12 z-20 flex items-center gap-2">
         <div
           className="hidden sm:flex items-center gap-1.5 rounded-full bg-black/50 border border-white/15 px-2.5 py-1 backdrop-blur-sm"
           aria-label="Background video scene"
