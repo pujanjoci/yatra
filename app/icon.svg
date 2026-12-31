@@ -1,0 +1,43 @@
+<svg
+	fill="none"
+	height="64"
+	viewBox="0 0 48 48"
+	width="64"
+	xmlns="http://www.w3.org/2000/svg"
+>
+	<title>Once Nepal</title>
+	<style>
+	.massif {
+		fill: #0e1726;
+	}
+	@media (prefers-color-scheme: dark) {
+		.massif {
+			fill: #f4f7f8;
+		}
+	}
+	</style>
+	<defs>
+		<clipPath id="dawn-twin-top">
+			<path d="M0 0H48V28.2H40.5L32.4 19L25.6 25.1L17.8 16.5L5.2 29H0V0Z" />
+		</clipPath>
+		<clipPath id="dawn-twin-bot">
+			<path
+				d="M0 33.4H6.6L17.8 21.4L25.6 29.8L32.4 23.8L40 32.4H48V48H0V33.4Z"
+			/>
+		</clipPath>
+	</defs>
+	<circle
+		clip-path="url(#dawn-twin-top)"
+		cx="24"
+		cy="24"
+		fill="#e97d22"
+		r="20"
+	/>
+	<circle
+		class="massif"
+		clip-path="url(#dawn-twin-bot)"
+		cx="24"
+		cy="24"
+		r="20"
+	/>
+</svg>

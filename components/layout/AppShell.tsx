@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -19,7 +19,6 @@ import {
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useTrip } from "@/components/providers/TripProvider";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { AnimatedBackground } from "@/components/motion-primitives/animated-background";
 import { BrandMark } from "@/components/ui/BrandMark";
 import { SITE_CONFIG } from "@/lib/config/site";
 
@@ -47,15 +46,55 @@ const MOBILE_NAV: {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isLandingPage = pathname === "/";
+  const isLoginPage = pathname === "/login";
+  const hideFooter =
+    pathname === "/login" ||
+    pathname === "/vendor" ||
+    pathname === "/admin";
   const { theme, toggleTheme, toastMessage } = useTrip();
   const { user } = useAuth();
+  const [pastHeroHalf, setPastHeroHalf] = useState(false);
+
+  useEffect(() => {
+    if (!isLandingPage) return;
+
+    let rafId = 0;
+    const measure = () => {
+      rafId = 0;
+      const hero = document.getElementById("hero-section");
+      const threshold = hero
+        ? hero.offsetHeight * 0.5
+        : window.innerHeight * 0.45;
+      const next = window.scrollY >= threshold;
+      setPastHeroHalf((prev) => (prev === next ? prev : next));
+    };
+
+    const onScroll = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(measure);
+      }
+    };
+
+    measure();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [isLandingPage]);
+
+  const showNavLinks = !isLandingPage || pastHeroHalf;
 
   const portalHref =
     user?.role === "admin"
       ? "/admin"
       : user?.role === "vendor"
         ? "/vendor"
-        : "/login";
+        : user
+          ? "/profile"
+          : "/login";
 
   const isRouteActive = (href: string) => {
     if (href === "/") return pathname === "/";
@@ -63,7 +102,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion="never">
       <div className="min-h-[100dvh] flex flex-col bg-canvas text-ink">
         <a
           href="#main-content"
@@ -72,74 +111,86 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           Skip to main content
         </a>
 
-        {/* Editorial Navigation Header */}
-        <header className="sticky top-0 z-40 h-16 border-b border-line bg-surface/95 backdrop-blur-md">
-          <div className="max-w-6xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">
+        {/* Editorial Studio-Proof Navigation Header (hidden on /login for full-bleed split view) */}
+        {!isLoginPage && (
+        <header className="sticky top-0 z-40 h-16 border-b border-ink bg-canvas/95 backdrop-blur-md">
+          <div
+            aria-hidden="true"
+            className="studio-proof studio-proof-chrome studio-proof-nav pointer-events-none absolute inset-0"
+          />
+          <div className="relative z-10 max-w-[1440px] mx-auto h-full px-4 sm:px-10 lg:px-16 flex items-center justify-between gap-4 md:grid md:grid-cols-[1fr_auto_1fr]">
             <Link
               href="/"
               aria-label={`${SITE_CONFIG.name} home`}
-              className="min-h-[44px] inline-flex items-center gap-2.5 rounded-lg pr-2 shrink-0"
+              className="min-h-[44px] w-fit justify-self-start inline-flex items-center gap-2.5 rounded-[2px] pr-2 shrink-0"
             >
-              <BrandMark size={30} />
-              <span className="hidden md:inline font-display text-xl font-medium tracking-tight text-ink">
+              <BrandMark size={24} />
+              <span className="font-display text-base font-normal leading-6 tracking-[-0.01em] text-ink">
                 {SITE_CONFIG.name}
               </span>
             </Link>
 
             <nav
               aria-label="Primary"
-              className="hidden lg:flex items-center gap-1"
+              aria-hidden={!showNavLinks}
+              className={`hidden md:flex h-full items-center gap-1 justify-self-center transition-[opacity,transform] duration-250 ease-out ${
+                showNavLinks
+                  ? "opacity-100 translate-y-0 pointer-events-auto"
+                  : "opacity-0 -translate-y-1.5 pointer-events-none"
+              }`}
             >
-              <AnimatedBackground
-                value={DESKTOP_NAV.find((i) => isRouteActive(i.href))?.href ?? null}
-                className="rounded-none bg-brand-soft"
-              >
-                {DESKTOP_NAV.map((item) => {
-                  const active = isRouteActive(item.href);
-                  return (
-                    <Link
-                      key={item.href}
-                      data-id={item.href}
-                      href={item.href}
-                      aria-current={active ? "page" : undefined}
-                      className={`min-h-[38px] px-3.5 py-2 rounded-none text-sm transition-colors inline-flex items-center whitespace-nowrap ${active
-                        ? "text-ink font-semibold"
-                        : "text-ink-secondary hover:text-ink hover:bg-elevated/60 font-medium"
-                        }`}
-                    >
-                      {item.label}
-                    </Link>
-                  );
-                })}
-              </AnimatedBackground>
+              {DESKTOP_NAV.map((item) => {
+                const active = isRouteActive(item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    tabIndex={showNavLinks ? 0 : -1}
+                    aria-current={active ? "page" : undefined}
+                    className={`group relative h-full px-3.5 lg:px-4 text-sm whitespace-nowrap inline-flex items-center transition-[color,background-color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-brand focus-visible:-outline-offset-2 ${
+                      active
+                        ? "text-ink font-medium bg-brand-soft/65"
+                        : "text-ink-muted font-normal hover:text-ink hover:bg-band/80"
+                    }`}
+                  >
+                    <span>{item.label}</span>
+                    {active ? (
+                      <motion.span
+                        layoutId="desktop-nav-indicator"
+                        aria-hidden="true"
+                        transition={{ type: "spring", bounce: 0.14, duration: 0.35 }}
+                        className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-brand"
+                      />
+                    ) : (
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-3.5 lg:inset-x-4 bottom-0 h-[2px] origin-center scale-x-0 bg-brand/70 transition-transform duration-200 ease-out group-hover:scale-x-100"
+                      />
+                    )}
+                  </Link>
+                );
+              })}
             </nav>
 
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-              <Link
-                href="/explore"
-                aria-label="Explore destinations"
-                className="hidden md:inline-flex lg:hidden sm:w-auto sm:px-3 h-10 rounded-none border border-line bg-surface hover:bg-elevated text-xs font-medium text-ink-secondary hover:text-ink items-center justify-center gap-1.5"
-              >
-                <Compass size={18} />
-                <span>Explore</span>
-              </Link>
-
+            <div className="flex items-center gap-2 justify-self-end shrink-0">
               <Link
                 href={portalHref}
                 aria-label={user ? `${user.name} account` : "Sign in"}
-                className={`w-10 h-10 sm:w-auto sm:min-h-[38px] sm:px-3 rounded-none border text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${isRouteActive("/login") ||
+                className={`w-10 h-10 sm:w-auto sm:min-h-[36px] sm:px-3 rounded-[2px] border text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
+                  isRouteActive("/login") ||
+                  isRouteActive("/profile") ||
                   isRouteActive("/vendor") ||
                   isRouteActive("/admin")
-                  ? "border-brand bg-brand-soft text-ink font-semibold"
-                  : "border-line bg-surface hover:border-brand text-ink-secondary hover:text-ink"
-                  }`}
+                    ? "border-ink bg-brand text-brand-fg"
+                    : "border-line bg-surface/80 hover:border-ink/40 hover:bg-band text-ink-secondary hover:text-ink"
+                }`}
               >
                 {user?.role === "admin" ? (
-                  <ShieldCheck size={18} className="text-terracotta" />
+                  <ShieldCheck size={17} />
                 ) : user?.role === "vendor" ? (
-                  <Buildings size={18} className="text-terracotta" />
+                  <Buildings size={17} />
                 ) : (
-                  <UserCircle size={18} />
+                  <UserCircle size={17} />
                 )}
                 <span className="hidden sm:inline">
                   {user
@@ -158,145 +209,109 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 aria-label={
                   theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
                 }
-                className="hidden md:flex w-10 h-10 rounded-none border border-line bg-surface hover:bg-elevated items-center justify-center text-ink-secondary hover:text-ink cursor-pointer"
+                className="hidden md:flex w-9 h-9 rounded-[2px] border border-line bg-surface/80 hover:border-ink/40 hover:bg-band items-center justify-center text-ink-secondary hover:text-ink cursor-pointer transition-colors"
               >
-                {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
+                {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
               </button>
             </div>
           </div>
         </header>
+        )}
 
         <main
           id="main-content"
-          className={`flex-1 ${isLandingPage ? "pb-20 md:pb-0" : "pb-24 md:pb-0"}`}
+          className={`flex-1 ${isLoginPage ? "pb-0" : isLandingPage ? "pb-20 md:pb-0" : "pb-24 md:pb-0"}`}
         >
           {children}
         </main>
 
-        {/* Complete Editorial Footer (hidden on mobile outside landing page) */}
+        {/* Complete Editorial Studio-Proof Footer (hidden on /login, /vendor, /admin, and mobile outside landing page) */}
+        {!hideFooter && (
         <footer
-          className={`border-t border-line bg-surface pb-24 md:pb-12 pt-14 ${
+          className={`relative shrink-0 overflow-x-clip border-t border-ink bg-canvas text-ink pb-24 md:pb-0 ${
             isLandingPage ? "block" : "hidden md:block"
           }`}
         >
-          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10 text-sm">
-              <div className="col-span-2 lg:col-span-4 space-y-3">
+          <div
+            aria-hidden="true"
+            className="studio-proof studio-proof-chrome studio-proof-footer pointer-events-none absolute inset-0"
+          />
+          <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-10 lg:px-16">
+            <div className="grid gap-10 py-10 sm:gap-12 sm:py-14 lg:grid-cols-12 lg:py-16">
+              <div className="space-y-4 lg:col-span-6">
                 <Link
                   href="/"
-                  className="font-display text-lg font-medium text-ink inline-flex items-center gap-2.5"
+                  className="inline-flex items-center gap-2.5 font-display text-base font-normal leading-6 tracking-[-0.01em] text-ink"
                 >
-                  <BrandMark size={28} />
-                  {SITE_CONFIG.name}
+                  <BrandMark size={24} />
+                  <span>{SITE_CONFIG.name}</span>
                 </Link>
-                <p className="text-xs sm:text-sm text-ink-secondary leading-relaxed max-w-sm">
-                  Book intercity tourist buses, domestic flights, alpine
-                  helicopter charters, hotels, and vehicle rentals across Nepal.
+                <p className="max-w-[38ch] text-ink-secondary text-sm leading-6">
+                  Curated hotels, tours, activities, rentals, and discounted air
+                  tickets across Nepal. Book with confidence.
                 </p>
-                <p className="text-xs text-ink-muted">
-                  Durbar Marg &amp; Lazimpat, Kathmandu, Nepal
-                </p>
+                <div aria-hidden="true" className="studio-guide w-14" />
               </div>
 
-              <div className="lg:col-span-3 space-y-3">
-                <p className="text-xs font-semibold text-ink">Book &amp; Travel</p>
-                <ul className="space-y-2.5 text-xs text-ink-secondary">
-                  <li>
-                    <Link href="/helicopters" className="hover:text-ink transition-colors">
-                      Helicopter charters
-                    </Link>
-                  </li>
-                  <li>
-                    <Link href="/hotels" className="hover:text-ink transition-colors">
-                      Hotels &amp; lodges
-                    </Link>
-                  </li>
-                  <li>
-                    <Link href="/travel?mode=bus" className="hover:text-ink transition-colors">
-                      Intercity buses
-                    </Link>
-                  </li>
-                  <li>
-                    <Link href="/travel?mode=flight" className="hover:text-ink transition-colors">
-                      Domestic flights
-                    </Link>
-                  </li>
-                  <li>
-                    <Link href="/rentals" className="hover:text-ink transition-colors">
-                      Vehicle rentals
-                    </Link>
-                  </li>
-                </ul>
-              </div>
+              <div className="grid gap-10 sm:grid-cols-2 lg:col-span-6 lg:ps-8">
+                <nav aria-label="Categories" className="min-w-0 space-y-3 text-sm">
+                  <p className="h-8 border-b border-line pb-2.5 font-medium text-ink text-sm leading-5">
+                    Categories
+                  </p>
+                  <ul className="space-y-0.5">
+                    {[
+                      { href: "/explore", label: "Explore all" },
+                      { href: "/hotels", label: "Hotels & Stays" },
+                      { href: "/rentals", label: "Vehicle Rentals" },
+                      { href: "/travel?mode=flight", label: "Flights" },
+                      { href: "/travel?mode=bus", label: "Bus Tickets" },
+                      { href: "/helicopters", label: "Helicopter Charters" },
+                    ].map((link) => (
+                      <li key={link.href}>
+                        <Link
+                          href={link.href}
+                          className="inline-flex h-10 items-center text-ink-muted text-sm leading-5 underline-offset-4 decoration-brand transition-colors duration-150 hover:text-ink hover:underline"
+                        >
+                          {link.label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
 
-              <div className="lg:col-span-3 space-y-3">
-                <p className="text-xs font-semibold text-ink">Discover &amp; Plan</p>
-                <ul className="space-y-2.5 text-xs text-ink-secondary">
-                  <li>
-                    <Link href="/explore" className="hover:text-ink transition-colors">
-                      Explore Nepal
-                    </Link>
-                  </li>
-                  <li>
-                    <Link href="/listings" className="hover:text-ink transition-colors">
-                      All listings
-                    </Link>
-                  </li>
-                  <li>
-                    <Link href="/my-trips" className="hover:text-ink transition-colors">
-                      My trips
-                    </Link>
-                  </li>
-                </ul>
-              </div>
-
-              <div className="col-span-2 sm:col-span-1 lg:col-span-2 space-y-3">
-                <p className="text-xs font-semibold text-ink">Accounts</p>
-                <ul className="space-y-2.5 text-xs text-ink-secondary">
-                  <li>
-                    <Link href="/login" className="hover:text-ink transition-colors">
-                      Sign in
-                    </Link>
-                  </li>
-                  <li>
-                    <Link href="/vendor" className="hover:text-ink transition-colors">
-                      Vendor portal
-                    </Link>
-                  </li>
-                  <li>
-                    <Link href="/admin" className="hover:text-ink transition-colors">
-                      Admin console
-                    </Link>
-                  </li>
-                </ul>
+                <nav aria-label="Company" className="min-w-0 space-y-3 text-sm">
+                  <p className="h-8 border-b border-line pb-2.5 font-medium text-ink text-sm leading-5">
+                    Account &amp; Trips
+                  </p>
+                  <ul className="space-y-0.5">
+                    {[
+                      { href: "/my-trips", label: "My trips" },
+                      { href: "/listings", label: "All listings" },
+                      { href: "/login", label: "Sign in" },
+                      { href: "/vendor", label: "Vendor portal" },
+                      { href: "/admin", label: "Admin console" },
+                    ].map((link) => (
+                      <li key={link.href}>
+                        <Link
+                          href={link.href}
+                          className="inline-flex h-10 items-center text-ink-muted text-sm leading-5 underline-offset-4 decoration-brand transition-colors duration-150 hover:text-ink hover:underline"
+                        >
+                          {link.label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
               </div>
             </div>
 
-            <div className="pt-6 border-t border-line flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-ink-muted">
-              <span>© 2026 {SITE_CONFIG.name}. All rights reserved.</span>
-              <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
-                <Link href="/explore?city=kathmandu" className="hover:text-ink transition-colors">
-                  Kathmandu
-                </Link>
-                <Link href="/explore?city=pokhara" className="hover:text-ink transition-colors">
-                  Pokhara
-                </Link>
-                <Link href="/explore?city=chitwan" className="hover:text-ink transition-colors">
-                  Chitwan
-                </Link>
-                <Link href="/explore?city=mustang" className="hover:text-ink transition-colors">
-                  Mustang
-                </Link>
-                <Link href="/explore?city=lumbini" className="hover:text-ink transition-colors">
-                  Lumbini
-                </Link>
-                <Link href="/explore?city=nagarkot" className="hover:text-ink transition-colors">
-                  Nagarkot
-                </Link>
-              </div>
+            <div className="flex min-h-[3.75rem] flex-wrap items-center justify-between gap-3 border-t border-line py-5 text-ink-muted text-sm leading-5">
+              <p>© 2026 {SITE_CONFIG.name}. All rights reserved.</p>
+              <p>Travel booking across Nepal</p>
             </div>
           </div>
         </footer>
+        )}
 
         <AnimatePresence>
           {toastMessage && (

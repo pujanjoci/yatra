@@ -16,7 +16,7 @@ import { useTrip } from "@/components/providers/TripProvider";
 import { getCityName, useCities } from "@/lib/api/cities";
 import { formatNpr } from "@/lib/services/travelService";
 import type { UserRole } from "@/types";
-import { Button, EmptyState, FilterChip } from "@/components/ui/primitives";
+import { Button, EmptyState, FilterChip, FormField, fieldInputClass } from "@/components/ui/primitives";
 import { AnimatedNumber } from "@/components/motion-primitives/animated-number";
 
 export function AdminDashboardClient() {
@@ -26,6 +26,7 @@ export function AdminDashboardClient() {
     vendorListings,
     adminStats,
     isHydrated,
+    login,
     quickDemoLogin,
     logout,
     updateListingStatus,
@@ -33,6 +34,9 @@ export function AdminDashboardClient() {
     toggleUserStatus,
     resetAuthData,
   } = useAuth();
+  const [adminEmail, setAdminEmail] = useState("");
+  const [adminPassword, setAdminPassword] = useState("");
+  const [adminError, setAdminError] = useState<string | null>(null);
   const { trips } = useTrip();
   const { data: citiesData } = useCities();
   const citiesMap = citiesData?.cities;
@@ -74,30 +78,78 @@ export function AdminDashboardClient() {
 
   if (!user || user.role !== "admin") {
     return (
-      <div className="max-w-lg mx-auto px-4 sm:px-6 py-16 space-y-5 text-center">
-        <div className="w-12 h-12 rounded-xl bg-brand-soft text-brand mx-auto flex items-center justify-center">
-          <ShieldCheck size={24} weight="duotone" />
-        </div>
-        <div className="space-y-2">
-          <h1 className="font-display text-3xl font-medium text-ink">
-            Administrator access required
-          </h1>
-          <p className="text-sm text-ink-secondary">
-            Sign in as an Admin to approve vendor listings, manage customer &amp;
-            vendor accounts, and inspect local platform data.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-          <Button type="button" onClick={() => quickDemoLogin("admin")}>
-            <span>Quick Admin sign in</span>
-            <ArrowRight size={14} />
-          </Button>
-          <Link
-            href="/login?role=admin"
-            className="min-h-[44px] px-4 rounded-lg border border-line-strong bg-surface text-sm font-medium text-ink inline-flex items-center"
+      <div className="relative overflow-x-clip py-12 sm:py-20 px-4 sm:px-6">
+        <div
+          aria-hidden="true"
+          className="studio-proof studio-proof-fade pointer-events-none absolute inset-x-0 top-0 h-[320px]"
+        />
+        <div className="relative z-10 max-w-md mx-auto space-y-6">
+          <div className="text-center space-y-2">
+            <div className="w-12 h-12 rounded-[2px] border border-line bg-brand-soft text-brand mx-auto flex items-center justify-center">
+              <ShieldCheck size={24} weight="duotone" />
+            </div>
+            <h1 className="font-display text-3xl font-normal text-ink">
+              Administrator sign in
+            </h1>
+            <p className="text-sm text-ink-secondary">
+              Approve vendor listings, manage customer and vendor accounts, and
+              inspect platform data.
+            </p>
+          </div>
+
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setAdminError(null);
+              const res = await login(adminEmail, adminPassword, "admin");
+              if (!res.ok) setAdminError(res.error ?? "Admin sign in failed.");
+            }}
+            className="studio-sheet studio-crop p-6 space-y-4"
           >
-            Go to sign in
-          </Link>
+            <FormField id="admin-email" label="Admin email">
+              <input
+                id="admin-email"
+                type="email"
+                required
+                value={adminEmail}
+                onChange={(e) => setAdminEmail(e.target.value)}
+                placeholder="admin@yatra.np"
+                className={fieldInputClass}
+              />
+            </FormField>
+            <FormField id="admin-password" label="Password">
+              <input
+                id="admin-password"
+                type="password"
+                required
+                value={adminPassword}
+                onChange={(e) => setAdminPassword(e.target.value)}
+                placeholder="password123"
+                className={fieldInputClass}
+              />
+            </FormField>
+            {adminError && (
+              <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
+                {adminError}
+              </p>
+            )}
+            <button type="submit" className="studio-btn-primary w-full gap-2">
+              <span>Sign in to Admin console</span>
+              <ArrowRight size={14} />
+            </button>
+            <div className="pt-3 border-t border-line flex items-center justify-between gap-2 text-xs">
+              <span className="font-mono text-[11px] text-ink-muted">
+                admin@yatra.np / password123
+              </span>
+              <button
+                type="button"
+                onClick={() => quickDemoLogin("admin")}
+                className="studio-btn min-h-[34px] px-3 text-xs"
+              >
+                Use demo
+              </button>
+            </div>
+          </form>
         </div>
       </div>
     );

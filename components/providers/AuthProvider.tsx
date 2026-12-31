@@ -34,6 +34,13 @@ import {
   fetchVendorListings,
 } from "@/lib/api/vendor";
 import { ApiClientError } from "@/lib/api/client";
+import {
+  clearLocalSession,
+  getLocalSession,
+  loginLocalCustomer,
+  registerLocalCustomer,
+  updateLocalUserProfile,
+} from "@/lib/auth/localAuth";
 
 export interface AuthResult {
   ok: boolean;
@@ -62,6 +69,12 @@ interface AuthContextValue {
     vendorCategory?: "hotel" | "bus" | "helicopter" | "vehicle";
   }) => Promise<AuthResult>;
   quickDemoLogin: (role: UserRole) => Promise<AuthResult>;
+  updateProfile: (patch: {
+    name?: string;
+    email?: string;
+    phone?: string;
+    companyName?: string;
+  }) => Promise<AuthResult>;
   logout: () => Promise<void>;
   addVendorListing: (payload: {
     type: VendorListing["type"];
@@ -139,14 +152,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     fetchMe(controller.signal)
       .then(async ({ user: me }) => {
         if (controller.signal.aborted) return;
-        setUser(me);
-        await refreshRoleData(me);
+        const resolved = me ?? getLocalSession();
+        setUser(resolved);
+        await refreshRoleData(resolved);
         if (!controller.signal.aborted) {
           setIsHydrated(true);
         }
       })
       .catch(() => {
         if (!controller.signal.aborted) {
+          const local = getLocalSession();
+          setUser(local);
           setIsHydrated(true);
         }
       });
@@ -159,6 +175,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       password: string,
       expectedRole?: UserRole
     ): Promise<AuthResult> => {
+      if (!expectedRole || expectedRole === "customer") {
+        const localRes = loginLocalCustomer(email, password);
+        if (localRes.ok && localRes.user) {
+          setUser(localRes.user);
+          await refreshRoleData(localRes.user);
+          return { ok: true, user: localRes.user };
+        }
+        if (expectedRole === "customer") {
+          return {
+            ok: false,
+            error: localRes.error ?? "Sign in failed.",
+          };
+        }
+      }
       try {
         const { user: loggedIn } = await loginApi({
           email,
@@ -187,6 +217,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       companyName?: string;
       vendorCategory?: "hotel" | "bus" | "helicopter" | "vehicle";
     }): Promise<AuthResult> => {
+      if (payload.role === "customer") {
+        const localRes = registerLocalCustomer({
+          name: payload.name,
+          email: payload.email,
+          password: payload.password,
+          phone: payload.phone,
+        });
+        if (!localRes.ok || !localRes.user) {
+          return {
+            ok: false,
+            error: localRes.error ?? "Could not create account.",
+          };
+        }
+        setUser(localRes.user);
+        await refreshRoleData(localRes.user);
+        return { ok: true, user: localRes.user };
+      }
       try {
         const { user: created } = await registerApi(payload);
         setUser(created);
@@ -211,10 +258,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [login]
   );
 
+  const updateProfile = useCallback(
+    async (patch: {
+      name?: string;
+      email?: string;
+      phone?: string;
+      companyName?: string;
+    }): Promise<AuthResult> => {
+      if (!user) return { ok: false, error: "Not signed in." };
+      const res = updateLocalUserProfile(user.id, patch, user);
+      if (!res.ok || !res.user) {
+        return { ok: false, error: res.error ?? "Could not update profile." };
+      }
+      setUser(res.user);
+      return { ok: true, user: res.user };
+    },
+    [user]
+  );
+
   const logout = useCallback(async () => {
     try {
       await logoutApi();
+    } catch {
+      // Ignore if only localStorage session existed
     } finally {
+      clearLocalSession();
       setUser(null);
       setUsers([]);
       setVendorListings([]);
@@ -315,6 +383,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       login,
       register,
       quickDemoLogin,
+      updateProfile,
       logout,
       addVendorListing,
       updateListingStatus,
@@ -331,6 +400,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       login,
       register,
       quickDemoLogin,
+      updateProfile,
       logout,
       addVendorListing,
       updateListingStatus,

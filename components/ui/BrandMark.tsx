@@ -1,35 +1,49 @@
-import React from "react";
+import React, { useId } from "react";
 import { cn } from "@/lib/utils";
 
 export function BrandMark({
-  size = 28,
+  size = 24,
   className,
 }: {
   size?: number;
   className?: string;
 }) {
+  const uid = useId().replace(/:/g, "");
+  const topId = `${uid}-top`;
+  const botId = `${uid}-bot`;
+
   return (
-    <span
+    <svg
       aria-hidden="true"
-      style={{ width: size, height: size }}
-      className={cn(
-        "rounded-sm bg-brand text-brand-fg inline-flex items-center justify-center shrink-0",
-        className
-      )}
+      width={size}
+      height={size}
+      viewBox="0 0 48 48"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={cn("shrink-0 text-ink", className)}
     >
-      <svg
-        width={Math.round(size * 0.68)}
-        height={Math.round(size * 0.68)}
-        viewBox="0 0 24 24"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        <path
-          d="M3 18.5L9.5 8.5L14 14.5L16.8 11L21 18.5H3Z"
-          fill="currentColor"
-        />
-        <circle cx="17.5" cy="6.5" r="2.2" fill="currentColor" opacity="0.88" />
-      </svg>
-    </span>
+      <defs>
+        <clipPath id={topId}>
+          <path d="M0 0H48V28.2H40.5L32.4 19L25.6 25.1L17.8 16.5L5.2 29H0V0Z" />
+        </clipPath>
+        <clipPath id={botId}>
+          <path d="M0 33.4H6.6L17.8 21.4L25.6 29.8L32.4 23.8L40 32.4H48V48H0V33.4Z" />
+        </clipPath>
+      </defs>
+      <circle
+        className="fill-brand"
+        clipPath={`url(#${topId})`}
+        cx="24"
+        cy="24"
+        r="20"
+      />
+      <circle
+        clipPath={`url(#${botId})`}
+        cx="24"
+        cy="24"
+        fill="currentColor"
+        r="20"
+      />
+    </svg>
   );
 }

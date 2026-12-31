@@ -185,6 +185,11 @@ function subscribeStore(listener: () => void) {
       ? window.matchMedia("(prefers-color-scheme: dark)")
       : null;
   const handleColorScheme = () => {
+    try {
+      window.localStorage.removeItem(THEME_OVERRIDE_KEY);
+    } catch {
+      // Ignore storage access errors
+    }
     clientCache = null;
     listener();
   };
@@ -384,9 +389,10 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
   const trips = user ? serverTrips : store.trips;
   const activeTripId = user ? serverActiveTripId : localActiveTripId;
 
-  // Synchronize React theme state out to DOM documentElement class
+  // Synchronize React theme state out to DOM documentElement class & color-scheme
   useEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark");
+    document.documentElement.style.colorScheme = theme;
   }, [theme]);
 
   const showToast = useCallback((msg: string) => {

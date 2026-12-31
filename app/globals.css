@@ -1,35 +1,42 @@
 @import "tailwindcss";
 
 :root {
-  /* OnceNepal Editorial Palette: Nepali Crimson (#C53C33) & High-Contrast Monochrome */
-  --bg-canvas: #f7f7f7;
-  --bg-band: #efefef;
-  --bg-surface: #ffffff;
-  --bg-elevated: #ebebeb;
-  --bg-subtle: #dcdcdc;
+  /* OnceNepal Studio Proof-Sheet Palette */
+  --bg-canvas: oklch(97.2% 0.006 215);
+  --bg-band: oklch(94% 0.009 215);
+  --bg-surface: oklch(99% 0.004 215);
+  --bg-elevated: oklch(90.5% 0.011 215);
+  --bg-subtle: oklch(86% 0.011 220);
 
-  --text-primary: #0a0a0a;
-  --text-secondary: #4a4a4a;
-  --text-muted: #666666;
+  --text-primary: oklch(16% 0.032 250);
+  --text-secondary: oklch(34% 0.022 245);
+  --text-muted: oklch(49% 0.018 240);
 
-  --border-subtle: #e2e2e2;
-  --border-strong: #bdbdbd;
+  --border-subtle: oklch(84% 0.01 225);
+  --border-strong: oklch(54% 0.018 240);
 
-  /* Nepali Crimson primary (#C53C33) */
-  --accent: #c53c33;
-  --accent-hover: #a73028;
-  --accent-soft: #fceded;
-  --accent-foreground: #ffffff;
+  /* Marigold Signal Accent */
+  --accent: oklch(68% 0.172 50);
+  --accent-hover: oklch(61% 0.168 48);
+  --accent-soft: oklch(94.5% 0.038 56);
+  --accent-foreground: oklch(16% 0.032 250);
 
-  --accent-terracotta: #c53c33;
-  --accent-terracotta-soft: #fceded;
+  --accent-terracotta: oklch(52% 0.15 48);
+  --accent-terracotta-soft: oklch(94.5% 0.038 56);
 
   --status-success: #15803d;
   --status-success-bg: #dcfce7;
 
-  /* Consistent Radius Scale: sharp controls/options, rounded surface containers */
-  --radius-control: 0px;
-  --radius-surface: 0.75rem;
+  /* Studio Proof Surface Effects */
+  --font-jetbrains-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  --color-dot: color-mix(in oklab, var(--text-primary) 18%, transparent);
+  --color-dot-chrome: color-mix(in oklab, var(--text-primary) 13%, transparent);
+  --color-mark: color-mix(in oklab, var(--text-primary) 72%, transparent);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='0.035'/%3E%3C/svg%3E");
+
+  /* Consistent Radius Scale: crisp print corners */
+  --radius-control: 2px;
+  --radius-surface: 2px;
 
   /* Type Scale */
   --text-page-title: 1.875rem;
@@ -37,37 +44,49 @@
   --text-body: 0.9375rem;
   --text-caption: 0.75rem;
 
-  /* Neutral shadows reserved strictly for floating search & overlays */
-  --shadow-float: 0 24px 56px -18px rgb(0 0 0 / 0.16), 0 4px 16px -4px rgb(0 0 0 / 0.08);
-  --shadow-overlay: 0 20px 44px -12px rgb(0 0 0 / 0.22), 0 4px 12px -2px rgb(0 0 0 / 0.08);
+  /* Tactile Proof-Sheet Shadows */
+  --shadow-sheet: 1px 2px 0 color-mix(in oklab, var(--text-primary) 7%, transparent),
+    10px 18px 36px -14px color-mix(in oklab, var(--text-primary) 28%, transparent);
+  --shadow-border-hover: 0 0 0 1px color-mix(in oklab, var(--text-primary) 32%, transparent),
+    4px 10px 24px -12px color-mix(in oklab, var(--text-primary) 24%, transparent);
+  --shadow-float: var(--shadow-sheet);
+  --shadow-overlay: 0 20px 44px -12px rgb(15 21 29 / 0.22), 0 4px 12px -2px rgb(15 21 29 / 0.08);
 }
 
 .dark {
-  --bg-canvas: #080808;
-  --bg-band: #101010;
-  --bg-surface: #141414;
-  --bg-elevated: #1e1e1e;
-  --bg-subtle: #282828;
+  --bg-canvas: oklch(14% 0.018 245);
+  --bg-band: oklch(18% 0.02 245);
+  --bg-surface: oklch(17% 0.02 245);
+  --bg-elevated: oklch(22% 0.02 245);
+  --bg-subtle: oklch(26% 0.018 242);
 
-  --text-primary: #f5f5f5;
-  --text-secondary: #a8a8a8;
-  --text-muted: #7a7a7a;
+  --text-primary: oklch(95% 0.008 215);
+  --text-secondary: oklch(80% 0.01 220);
+  --text-muted: oklch(68% 0.012 225);
 
-  --border-subtle: #242424;
-  --border-strong: #3b3b3b;
+  --border-subtle: oklch(30% 0.016 240);
+  --border-strong: oklch(46% 0.016 235);
 
-  --accent: #c53c33;
-  --accent-hover: #dc4c42;
-  --accent-soft: #291210;
-  --accent-foreground: #ffffff;
+  --accent: oklch(72% 0.175 50);
+  --accent-hover: oklch(77% 0.168 52);
+  --accent-soft: oklch(26% 0.055 52);
+  --accent-foreground: oklch(14% 0.024 250);
 
-  --accent-terracotta: #e35d53;
-  --accent-terracotta-soft: #291210;
+  --accent-terracotta: oklch(74% 0.155 52);
+  --accent-terracotta-soft: oklch(26% 0.055 52);
 
   --status-success: #4ade80;
   --status-success-bg: #132f20;
 
-  --shadow-float: 0 24px 56px -14px rgb(0 0 0 / 0.68);
+  --color-dot: color-mix(in oklab, var(--text-primary) 12%, transparent);
+  --color-dot-chrome: color-mix(in oklab, var(--text-primary) 9%, transparent);
+  --color-mark: color-mix(in oklab, var(--text-primary) 52%, transparent);
+
+  --shadow-sheet: 0 0 0 1px color-mix(in oklab, var(--text-primary) 12%, transparent),
+    0 18px 36px -14px rgb(0 0 0 / 0.6);
+  --shadow-border-hover: 0 0 0 1px color-mix(in oklab, var(--text-primary) 28%, transparent),
+    0 12px 28px -12px rgb(0 0 0 / 0.55);
+  --shadow-float: var(--shadow-sheet);
   --shadow-overlay: 0 24px 48px -12px rgb(0 0 0 / 0.75);
 }
 
@@ -88,8 +107,8 @@
   --color-brand-fg: var(--accent-foreground);
   --color-terracotta: var(--accent-terracotta);
   --color-terracotta-soft: var(--accent-terracotta-soft);
-  --font-display: var(--font-newsreader);
-  --font-sans: var(--font-plus-jakarta);
+  --font-display: var(--font-hedvig-serif);
+  --font-sans: var(--font-geist);
   --font-mono: var(--font-jetbrains-mono);
 }
 
@@ -97,7 +116,7 @@ html,
 body {
   background-color: var(--bg-canvas);
   color: var(--text-primary);
-  font-family: var(--font-plus-jakarta), system-ui, -apple-system, sans-serif;
+  font-family: var(--font-geist), system-ui, -apple-system, sans-serif;
   font-size: var(--text-body);
   line-height: 1.58;
   overflow-x: clip;
@@ -106,7 +125,7 @@ body {
 h1,
 h2,
 .font-display {
-  font-family: var(--font-newsreader), Georgia, serif;
+  font-family: var(--font-hedvig-serif), Georgia, serif;
   font-optical-sizing: auto;
   letter-spacing: -0.02em;
 }
@@ -125,6 +144,180 @@ h3 {
 
 .shadow-overlay {
   box-shadow: var(--shadow-overlay);
+}
+
+/* OnceNepal Editorial Studio-Proof Primitives */
+.studio-proof {
+  background-image: var(--grain),
+    radial-gradient(circle, var(--proof-dot, var(--color-dot)) 0.95px, transparent 1.2px);
+  background-position: 0 0, top;
+  background-size: 160px 160px, 24px 24px;
+}
+
+.studio-proof-chrome {
+  --proof-dot: var(--color-dot-chrome);
+}
+
+.studio-proof-nav {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    var(--text-primary) 0%,
+    color-mix(in oklab, var(--text-primary) 55%, transparent) 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    var(--text-primary) 0%,
+    color-mix(in oklab, var(--text-primary) 55%, transparent) 100%
+  );
+  background-position: 0 0, 50%;
+}
+
+.studio-proof-footer {
+  -webkit-mask-image: linear-gradient(
+    to top,
+    var(--text-primary) 0%,
+    color-mix(in oklab, var(--text-primary) 62%, transparent) 42%,
+    transparent 88%
+  );
+  mask-image: linear-gradient(
+    to top,
+    var(--text-primary) 0%,
+    color-mix(in oklab, var(--text-primary) 62%, transparent) 42%,
+    transparent 88%
+  );
+  background-position: 0 0, bottom;
+}
+
+.studio-proof-fade {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    var(--text-primary) 0%,
+    var(--text-primary) 62%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    var(--text-primary) 0%,
+    var(--text-primary) 62%,
+    transparent 100%
+  );
+}
+
+.studio-sheet {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-surface);
+  box-shadow: var(--shadow-sheet);
+  position: relative;
+}
+
+.studio-sheet-hover {
+  transition: box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.studio-sheet-hover:hover {
+  box-shadow: var(--shadow-border-hover);
+  border-color: var(--border-strong);
+}
+
+.studio-crop {
+  --crop-l: 8px;
+  --crop-o: 8px;
+  position: relative;
+}
+
+@media (max-width: 639px) {
+  .studio-crop {
+    --crop-l: 6px;
+    --crop-o: 5px;
+  }
+}
+
+.studio-crop::before {
+  inset: calc(-1 * var(--crop-o));
+  pointer-events: none;
+  content: "";
+  background:
+    linear-gradient(var(--color-mark), var(--color-mark)) 0 var(--crop-o) / var(--crop-l) 1px no-repeat,
+    linear-gradient(var(--color-mark), var(--color-mark)) var(--crop-o) 0 / 1px var(--crop-l) no-repeat,
+    linear-gradient(var(--color-mark), var(--color-mark)) 100% var(--crop-o) / var(--crop-l) 1px no-repeat,
+    linear-gradient(var(--color-mark), var(--color-mark)) calc(100% - var(--crop-o)) 0 / 1px var(--crop-l) no-repeat,
+    linear-gradient(var(--color-mark), var(--color-mark)) 0 calc(100% - var(--crop-o)) / var(--crop-l) 1px no-repeat,
+    linear-gradient(var(--color-mark), var(--color-mark)) var(--crop-o) 100% / 1px var(--crop-l) no-repeat,
+    linear-gradient(var(--color-mark), var(--color-mark)) 100% calc(100% - var(--crop-o)) / var(--crop-l) 1px no-repeat,
+    linear-gradient(var(--color-mark), var(--color-mark)) calc(100% - var(--crop-o)) 100% / 1px var(--crop-l) no-repeat;
+  position: absolute;
+  z-index: 5;
+}
+
+.studio-guide {
+  background-color: var(--accent);
+  height: 1px;
+}
+
+.studio-link {
+  color: var(--text-primary);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: var(--border-subtle);
+  text-underline-offset: 0.24em;
+  cursor: pointer;
+  transition: text-decoration-color 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.studio-link:hover {
+  text-decoration-color: var(--accent);
+}
+
+.studio-btn,
+.studio-btn-primary {
+  min-height: 44px;
+  white-space: nowrap;
+  cursor: pointer;
+  border: 1px solid var(--text-primary);
+  border-radius: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.875rem;
+  font-weight: 500;
+  position: relative;
+  transition: background-color 0.15s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.studio-btn {
+  color: var(--text-primary);
+  background-color: var(--bg-surface);
+}
+
+.studio-btn-primary {
+  color: var(--accent-foreground);
+  background-color: var(--accent);
+}
+
+.studio-btn::after,
+.studio-btn-primary::after {
+  pointer-events: none;
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border: 1px solid color-mix(in oklab, var(--text-primary) 24%, transparent);
+  border-radius: 1px;
+}
+
+.studio-btn:hover {
+  background-color: var(--bg-band);
+}
+
+.studio-btn-primary:hover {
+  background-color: color-mix(in oklab, var(--accent) 88%, var(--text-primary));
+}
+
+.studio-btn:active,
+.studio-btn-primary:active {
+  transform: scale(0.98);
 }
 
 :focus-visible {

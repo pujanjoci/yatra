@@ -16,11 +16,15 @@ function forceMute(video: HTMLVideoElement) {
 export function HeroBackgroundVideo() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
-  const [failedSrcs, setFailedSrcs] = useState<Record<string, boolean>>({});
+  const [blobUrls, setBlobUrls] = useState<Record<string, string>>({});
+  const [failedIds, setFailedIds] = useState<Record<string, boolean>>({});
+
   const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
+  const blobUrlCacheRef = useRef<Record<string, string>>({});
+  const loadingIdsRef = useRef<Set<string>>(new Set());
 
   const activeClip = HERO_VIDEOS[activeIndex] ?? HERO_VIDEOS[0];
-  const activeVideoFailed = Boolean(failedSrcs[activeClip.src]);
+  const activeVideoFailed = Boolean(failedIds[activeClip.id]);
 
   const advance = useCallback(() => {
     setActiveIndex((prev) => (prev + 1) % HERO_VIDEOS.length);
@@ -36,12 +40,66 @@ export function HeroBackgroundVideo() {
     }
   }, []);
 
+  // Load each hero video as a Blob via the extensionless endpoint so download
+  // managers (e.g. IDM) do not intercept direct .mp4 requests with a prompt.
+  const ensureBlobLoaded = useCallback((clipId: string) => {
+    if (blobUrlCacheRef.current[clipId] || loadingIdsRef.current.has(clipId)) {
+      return;
+    }
+    loadingIdsRef.current.add(clipId);
+
+    fetch(`/api/media/hero/${clipId}`, { credentials: "same-origin" })
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed to fetch hero clip");
+        return res.arrayBuffer();
+      })
+      .then((buffer) => {
+        const videoBlob = new Blob([buffer], { type: "video/mp4" });
+        const objectUrl = URL.createObjectURL(videoBlob);
+        blobUrlCacheRef.current[clipId] = objectUrl;
+        setBlobUrls((prev) =>
+          prev[clipId] === objectUrl ? prev : { ...prev, [clipId]: objectUrl }
+        );
+      })
+      .catch(() => {
+        setFailedIds((prev) =>
+          prev[clipId] ? prev : { ...prev, [clipId]: true }
+        );
+      })
+      .finally(() => {
+        loadingIdsRef.current.delete(clipId);
+      });
+  }, []);
+
+  // Revoke all object URLs on unmount
+  useEffect(() => {
+    const cache = blobUrlCacheRef.current;
+    return () => {
+      Object.values(cache).forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, []);
+
+  // Load the active clip first; only preload the next clip after the active
+  // clip has finished downloading so it never competes for initial bandwidth.
+  useEffect(() => {
+    ensureBlobLoaded(activeClip.id);
+  }, [activeClip.id, ensureBlobLoaded]);
+
+  useEffect(() => {
+    if (!blobUrls[activeClip.id]) return;
+    const nextClip = HERO_VIDEOS[(activeIndex + 1) % HERO_VIDEOS.length];
+    if (!nextClip || blobUrls[nextClip.id]) return;
+
+    const timer = window.setTimeout(() => ensureBlobLoaded(nextClip.id), 400);
+    return () => window.clearTimeout(timer);
+  }, [activeIndex, activeClip.id, blobUrls, ensureBlobLoaded]);
+
   // Control playback of the active video and pause inactive ones
   useEffect(() => {
     videoRefs.current.forEach((video, idx) => {
       if (!video) return;
       const clip = HERO_VIDEOS[idx];
-      if (failedSrcs[clip.src]) return;
+      if (!blobUrls[clip.id] || failedIds[clip.id]) return;
 
       forceMute(video);
 
@@ -54,9 +112,9 @@ export function HeroBackgroundVideo() {
         video.pause();
       }
     });
-  }, [activeIndex, isPaused, failedSrcs, playVideo]);
+  }, [activeIndex, isPaused, blobUrls, failedIds, playVideo]);
 
-  // If the active clip's MP4 fails to load, gently cycle through poster scenes
+  // If the active clip fails to load, gently cycle through poster scenes
   useEffect(() => {
     if (isPaused || !activeVideoFailed) return;
     const timer = window.setTimeout(advance, FALLBACK_SLIDE_MS);
@@ -71,7 +129,8 @@ export function HeroBackgroundVideo() {
       >
         {HERO_VIDEOS.map((clip, idx) => {
           const isActive = idx === activeIndex;
-          const hasFailed = Boolean(failedSrcs[clip.src]);
+          const hasFailed = Boolean(failedIds[clip.id]);
+          const objectUrl = blobUrls[clip.id];
 
           return (
             <div
@@ -90,18 +149,21 @@ export function HeroBackgroundVideo() {
                 className="object-cover object-center scale-[1.01]"
               />
 
-              {!hasFailed && (
+              {!hasFailed && objectUrl && (
                 <video
                   ref={(el) => {
                     videoRefs.current[idx] = el;
                     if (el) forceMute(el);
                   }}
-                  src={clip.src}
+                  src={objectUrl}
                   poster={clip.poster}
                   autoPlay={idx === 0}
                   muted
                   playsInline
-                  preload={idx === 0 ? "auto" : "metadata"}
+                  controlsList="nodownload noplaybackrate"
+                  disablePictureInPicture
+                  disableRemotePlayback
+                  onContextMenu={(e) => e.preventDefault()}
                   onCanPlay={(e) => {
                     if (idx === activeIndex && !isPaused) {
                       playVideo(e.currentTarget);
@@ -117,8 +179,8 @@ export function HeroBackgroundVideo() {
                     if (idx === activeIndex) advance();
                   }}
                   onError={() => {
-                    setFailedSrcs((prev) =>
-                      prev[clip.src] ? prev : { ...prev, [clip.src]: true }
+                    setFailedIds((prev) =>
+                      prev[clip.id] ? prev : { ...prev, [clip.id]: true }
                     );
                   }}
                   className="absolute inset-0 h-full w-full object-cover object-center"
@@ -128,12 +190,12 @@ export function HeroBackgroundVideo() {
           );
         })}
 
-        {/* Atmospheric scrim for reliable headline & search-bar contrast */}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/35 to-black/75" />
+        {/* Atmospheric scrim for reliable contrast */}
+        <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/15 to-black/45" />
       </div>
 
       {/* Subtle scene indicator & play/pause control */}
-      <div className="absolute bottom-20 right-4 md:bottom-6 sm:right-6 z-20 flex items-center gap-2">
+      <div className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 z-20 flex items-center gap-2">
         <div
           className="hidden sm:flex items-center gap-1.5 rounded-full bg-black/50 border border-white/15 px-2.5 py-1 backdrop-blur-sm"
           aria-label="Background video scene"
