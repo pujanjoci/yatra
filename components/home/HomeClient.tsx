@@ -447,7 +447,7 @@ export function HomeClient() {
             </Link>
           </div>
 
-          <div className="flex overflow-x-auto snap-x snap-mandatory gap-6 pb-2 -mx-4 px-4 no-scrollbar sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-12 sm:gap-7">
+          <div className="flex overflow-x-auto snap-x snap-mandatory gap-6 pt-2 pb-3 -mx-4 px-4 no-scrollbar sm:overflow-visible sm:snap-none sm:mx-0 sm:px-0 sm:pt-0 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-12 sm:gap-7">
             {featuredDestinations.map((dest) => (
               <Link
                 key={dest.id}
