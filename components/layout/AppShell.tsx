@@ -338,30 +338,37 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           aria-label="Mobile Navigation"
           className="md:hidden fixed bottom-0 inset-x-0 z-40 px-3 pb-[calc(env(safe-area-inset-bottom)+10px)] pointer-events-none"
         >
-          <div className="relative pointer-events-auto mx-auto max-w-md drop-shadow-[0_14px_28px_rgba(15,21,29,0.22)] dark:drop-shadow-[0_16px_32px_rgba(0,0,0,0.65)]">
-            {/* Floating full-pill bar surface with exact 32px-radius center cutout */}
+          <div className="relative pointer-events-auto mx-auto max-w-md">
+            {/* Soft ambient shadow behind pill (kept off parent so backdrop-blur samples the real page) */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 rounded-full border border-line bg-surface/95 backdrop-blur-md"
+              className="pointer-events-none absolute inset-0 rounded-full shadow-[0_14px_32px_rgba(15,21,29,0.2)] dark:shadow-[0_18px_38px_rgba(0,0,0,0.62)]"
+            />
+            {/* Floating full-pill Apple-style frosted glass surface with exact 32px-radius center cutout */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 rounded-full border border-white/55 bg-white/45 shadow-[inset_0_1px_0_rgba(255,255,255,0.75),inset_0_-1px_0_rgba(255,255,255,0.2)] dark:border-white/15 dark:bg-[#101620]/45 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.22),inset_0_-1px_0_rgba(0,0,0,0.3)]"
               style={{
+                backdropFilter: "blur(32px) saturate(200%)",
+                WebkitBackdropFilter: "blur(32px) saturate(200%)",
                 maskImage:
                   "radial-gradient(circle 32px at 50% 0px, transparent 31.5px, #000 32.5px)",
                 WebkitMaskImage:
                   "radial-gradient(circle 32px at 50% 0px, transparent 31.5px, #000 32.5px)",
               }}
             />
-            {/* Hairline border lining the semicircular center cradle */}
+            {/* Specular hairline border lining the semicircular center cradle */}
             <svg
               aria-hidden="true"
               width="66"
               height="34"
               viewBox="0 0 66 34"
               fill="none"
-              className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2"
+              className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 text-white/60 dark:text-white/15"
             >
               <path
                 d="M1 0 A32 32 0 0 0 65 0"
-                stroke="var(--border-subtle)"
+                stroke="currentColor"
                 strokeWidth="1"
               />
             </svg>
@@ -410,11 +417,37 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     onClick={() =>
                       setPendingNav({ from: pathname, href: item.href })
                     }
-                    className={`relative flex flex-col items-center justify-end h-full pb-2.5 gap-1 active:scale-95 transition-all duration-100 ${
-                      active ? "text-brand" : "text-ink-muted"
+                    className={`relative flex flex-col items-center justify-end h-full pb-2.5 gap-1 active:scale-95 transition-colors duration-150 ${
+                      active
+                        ? "text-brand"
+                        : "text-ink/70 hover:text-ink"
                     }`}
                   >
-                    <Icon size={20} weight={active ? "fill" : "regular"} />
+                    {active && (
+                      <motion.span
+                        layoutId="mobile-nav-pill"
+                        aria-hidden="true"
+                        className="absolute inset-x-1 inset-y-1.5 -z-10 rounded-full bg-brand/12 dark:bg-brand/18"
+                        transition={{
+                          type: "spring",
+                          stiffness: 520,
+                          damping: 38,
+                          mass: 0.6,
+                        }}
+                      />
+                    )}
+                    <motion.span
+                      className="inline-flex items-center justify-center"
+                      animate={{ y: active ? -1 : 0, scale: active ? 1.06 : 1 }}
+                      transition={{
+                        type: "spring",
+                        stiffness: 520,
+                        damping: 34,
+                        mass: 0.5,
+                      }}
+                    >
+                      <Icon size={20} weight={active ? "fill" : "regular"} />
+                    </motion.span>
                     <span
                       className={`font-sans text-[10.5px] leading-none tracking-[0.01em] ${
                         active ? "font-semibold" : "font-medium"
@@ -422,12 +455,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     >
                       {item.label}
                     </span>
-                    <span
-                      aria-hidden="true"
-                      className={`absolute bottom-1 left-1/2 -translate-x-1/2 w-5 h-[2px] rounded-full bg-brand transition-opacity duration-100 ${
-                        active ? "opacity-100" : "opacity-0"
-                      }`}
-                    />
+                    {active && (
+                      <motion.span
+                        layoutId="mobile-nav-indicator"
+                        aria-hidden="true"
+                        className="absolute bottom-1 left-1/2 -translate-x-1/2 w-5 h-[2.5px] rounded-full bg-brand"
+                        transition={{
+                          type: "spring",
+                          stiffness: 520,
+                          damping: 38,
+                          mass: 0.6,
+                        }}
+                      />
+                    )}
                   </Link>
                 );
               })}
