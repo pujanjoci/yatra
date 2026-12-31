@@ -247,14 +247,14 @@ export function HomeClient() {
       {/* 1. Editorial Studio-Proof Hero with Quote & Live Playing Video */}
       <section
         id="hero-section"
-        className="relative flex min-h-[calc(100dvh-4rem)] flex-col justify-center overflow-x-clip border-b border-line bg-canvas py-8 sm:py-10 lg:py-12"
+        className="relative flex min-h-[calc(100dvh-4rem)] flex-col justify-start overflow-x-clip border-b border-line bg-canvas pt-16 pb-32 sm:justify-center sm:py-10 lg:py-12"
       >
         <div
           aria-hidden="true"
           className="studio-proof studio-proof-fade pointer-events-none absolute inset-x-0 top-0 h-[440px]"
         />
 
-        <div className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 flex-col justify-center px-4 sm:px-10 lg:px-16">
+        <div className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 flex-col justify-start px-4 sm:justify-center sm:px-10 lg:px-16">
           <div className="grid gap-4 sm:gap-5 lg:grid-cols-12 lg:items-end lg:gap-10">
             <div className="lg:col-span-8">
               <h1 className="max-w-[18ch] font-display font-normal text-[2.25rem] text-ink leading-[1.06] tracking-[-0.025em] sm:text-6xl lg:text-[4.25rem] xl:text-[4.75rem]">
@@ -453,16 +453,16 @@ export function HomeClient() {
                 key={dest.id}
                 href={dest.href}
                 className={`group studio-sheet studio-sheet-hover studio-crop min-w-[275px] snap-start sm:min-w-0 ${dest.spanClass} overflow-visible ${dest.horizontal
-                    ? "flex flex-col sm:grid sm:grid-cols-12"
-                    : "flex flex-col"
+                  ? "flex flex-col sm:grid sm:grid-cols-12"
+                  : "flex flex-col"
                   }`}
               >
                 <div
                   className={`relative overflow-hidden bg-elevated rounded-t-[2px] ${dest.horizontal
-                      ? "aspect-[16/10] sm:aspect-auto sm:col-span-5 sm:h-full sm:rounded-t-none sm:rounded-l-[2px] min-h-[168px]"
-                      : dest.spanClass === "lg:col-span-7"
-                        ? "aspect-[16/10] lg:aspect-[16/9]"
-                        : "aspect-[16/10]"
+                    ? "aspect-[16/10] sm:aspect-auto sm:col-span-5 sm:h-full sm:rounded-t-none sm:rounded-l-[2px] min-h-[168px]"
+                    : dest.spanClass === "lg:col-span-7"
+                      ? "aspect-[16/10] lg:aspect-[16/9]"
+                      : "aspect-[16/10]"
                     }`}
                 >
                   <Image
@@ -527,53 +527,53 @@ export function HomeClient() {
           <div className="space-y-7">
             {/* Lead Feature Charter */}
             {leadHeli && (
-            <Link
-              href={`/helicopters/${leadHeli.slug}`}
-              className="group studio-sheet studio-sheet-hover studio-crop grid grid-cols-1 lg:grid-cols-12"
-            >
-              <div className="lg:col-span-7 relative aspect-[16/10] lg:aspect-auto lg:min-h-[320px] overflow-hidden bg-elevated rounded-t-[2px] lg:rounded-t-none lg:rounded-l-[2px]">
-                <Image
-                  src={leadHeli.image}
-                  alt={leadHeli.title}
-                  fill
-                  loading="eager"
-                  sizes="(max-width: 1024px) 100vw, 58vw"
-                  className="object-cover group-hover:scale-[1.03] transition-transform duration-500 ease-out"
-                />
-              </div>
-
-              <div className="lg:col-span-5 p-6 sm:p-7 flex flex-col justify-between gap-6">
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between gap-2 text-xs text-ink-muted font-mono">
-                    <span>{leadHeli.regionLabel}</span>
-                    <span>{formatDuration(leadHeli.durationMinutes)}</span>
-                  </div>
-                  <h3 className="font-display text-2xl font-medium text-ink leading-snug group-hover:text-brand transition-colors">
-                    {leadHeli.title}
-                  </h3>
-                  <p className="text-sm text-ink-secondary leading-relaxed">
-                    {leadHeli.shortSummary}
-                  </p>
-                  <p className="text-xs text-ink-muted pt-1">
-                    Route: {leadHeli.routeStops.join(" -> ")}
-                  </p>
+              <Link
+                href={`/helicopters/${leadHeli.slug}`}
+                className="group studio-sheet studio-sheet-hover studio-crop grid grid-cols-1 lg:grid-cols-12"
+              >
+                <div className="lg:col-span-7 relative aspect-[16/10] lg:aspect-auto lg:min-h-[320px] overflow-hidden bg-elevated rounded-t-[2px] lg:rounded-t-none lg:rounded-l-[2px]">
+                  <Image
+                    src={leadHeli.image}
+                    alt={leadHeli.title}
+                    fill
+                    loading="eager"
+                    sizes="(max-width: 1024px) 100vw, 58vw"
+                    className="object-cover group-hover:scale-[1.03] transition-transform duration-500 ease-out"
+                  />
                 </div>
 
-                <div className="pt-4 border-t border-line flex items-end justify-between gap-4">
-                  <div>
-                    <span className="text-xs text-ink-muted block">
-                      Seat-sharing from
-                    </span>
-                    <span className="font-mono text-lg font-semibold text-ink">
-                      {formatNpr(leadHeli.seatSharingPriceNpr)}
+                <div className="lg:col-span-5 p-6 sm:p-7 flex flex-col justify-between gap-6">
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2 text-xs text-ink-muted font-mono">
+                      <span>{leadHeli.regionLabel}</span>
+                      <span>{formatDuration(leadHeli.durationMinutes)}</span>
+                    </div>
+                    <h3 className="font-display text-2xl font-medium text-ink leading-snug group-hover:text-brand transition-colors">
+                      {leadHeli.title}
+                    </h3>
+                    <p className="text-sm text-ink-secondary leading-relaxed">
+                      {leadHeli.shortSummary}
+                    </p>
+                    <p className="text-xs text-ink-muted pt-1">
+                      Route: {leadHeli.routeStops.join(" -> ")}
+                    </p>
+                  </div>
+
+                  <div className="pt-4 border-t border-line flex items-end justify-between gap-4">
+                    <div>
+                      <span className="text-xs text-ink-muted block">
+                        Seat-sharing from
+                      </span>
+                      <span className="font-mono text-lg font-semibold text-ink">
+                        {formatNpr(leadHeli.seatSharingPriceNpr)}
+                      </span>
+                    </div>
+                    <span className="studio-btn-primary px-5">
+                      View charter
                     </span>
                   </div>
-                  <span className="studio-btn-primary px-5">
-                    View charter
-                  </span>
                 </div>
-              </div>
-            </Link>
+              </Link>
             )}
 
             {/* Companion Charters: Annapurna & Mustang */}

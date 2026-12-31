@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import {
@@ -67,8 +67,21 @@ export function ExploreClient() {
   >("all");
   const [budgetOnly, setBudgetOnly] = useState(false);
   const [searchText, setSearchText] = useState("");
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(
+    () => urlParams.get("filters") === "open"
+  );
   const [detailPlace, setDetailPlace] = useState<DestinationPlace | null>(null);
+
+  useEffect(() => {
+    const onOpenFilters = () => setMobileFiltersOpen(true);
+    window.addEventListener("oncenepal:open-explore-filters", onOpenFilters);
+    return () => {
+      window.removeEventListener(
+        "oncenepal:open-explore-filters",
+        onOpenFilters
+      );
+    };
+  }, []);
 
   const cityInfo = citiesMap?.[selectedCity] ?? {
     id: selectedCity,

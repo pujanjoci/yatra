@@ -54,6 +54,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { theme, toggleTheme, toastMessage } = useTrip();
   const { user } = useAuth();
   const [pastHeroHalf, setPastHeroHalf] = useState(false);
+  const [pendingNav, setPendingNav] = useState<{
+    from: string;
+    href: string;
+  } | null>(null);
+  const optimisticPath =
+    pendingNav && pendingNav.from === pathname ? pendingNav.href : pathname;
 
   useEffect(() => {
     if (!isLandingPage) return;
@@ -96,9 +102,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           ? "/profile"
           : "/login";
 
-  const isRouteActive = (href: string) => {
-    if (href === "/") return pathname === "/";
-    return pathname === href || pathname.startsWith(`${href}/`);
+  const isRouteActive = (href: string, currentPath = pathname) => {
+    if (href === "/") return currentPath === "/";
+    return currentPath === href || currentPath.startsWith(`${href}/`);
   };
 
   return (
@@ -327,16 +333,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           )}
         </AnimatePresence>
 
-        {/* Mobile Bottom Navigation (Single seamless rounded bar with CSS-masked center notch & bottom active indicator) */}
+        {/* Mobile Floating Pill Bottom Navigation with Centered Cradle Notch */}
         <nav
           aria-label="Mobile Navigation"
-          className="md:hidden fixed bottom-0 inset-x-0 z-40 pointer-events-none"
+          className="md:hidden fixed bottom-0 inset-x-0 z-40 px-3 pb-[calc(env(safe-area-inset-bottom)+10px)] pointer-events-none"
         >
-          <div className="relative w-full pointer-events-auto pb-[env(safe-area-inset-bottom)]">
-            {/* Single seamless bar surface with exact circular cutout (zero vertical seams) */}
+          <div className="relative pointer-events-auto mx-auto max-w-md drop-shadow-[0_14px_28px_rgba(15,21,29,0.22)] dark:drop-shadow-[0_16px_32px_rgba(0,0,0,0.65)]">
+            {/* Floating full-pill bar surface with exact 32px-radius center cutout */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-surface rounded-t-[28px] border-t border-x border-line"
+              className="pointer-events-none absolute inset-0 rounded-full border border-line bg-surface/95 backdrop-blur-md"
               style={{
                 maskImage:
                   "radial-gradient(circle 32px at 50% 0px, transparent 31.5px, #000 32.5px)",
@@ -344,7 +350,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   "radial-gradient(circle 32px at 50% 0px, transparent 31.5px, #000 32.5px)",
               }}
             />
-            {/* Hairline border lining the semicircular center notch */}
+            {/* Hairline border lining the semicircular center cradle */}
             <svg
               aria-hidden="true"
               width="66"
@@ -360,21 +366,39 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               />
             </svg>
 
-            <div className="relative z-10 grid grid-cols-5 h-16 items-center">
+            <div className="relative z-10 grid grid-cols-5 h-16 items-end px-2">
               {MOBILE_NAV.map((item) => {
-                const active = isRouteActive(item.href);
+                const active = isRouteActive(item.href, optimisticPath);
                 const Icon = item.icon;
                 if (item.prominent) {
                   return (
                     <Link
                       key={item.href}
-                      href={item.href}
-                      aria-label={item.label}
+                      href={`${item.href}?filters=open`}
                       aria-current={active ? "page" : undefined}
-                      className="self-start -mt-7 mx-auto w-14 h-14 rounded-full bg-brand hover:bg-brand-hover text-brand-fg shadow-[0_6px_18px_rgba(0,0,0,0.28)] flex items-center justify-center active:scale-95 transition-transform"
+                      onClick={(e) => {
+                        setPendingNav({ from: pathname, href: item.href });
+                        if (pathname === item.href) {
+                          e.preventDefault();
+                          window.dispatchEvent(
+                            new CustomEvent("oncenepal:open-explore-filters")
+                          );
+                        }
+                      }}
+                      className="relative flex flex-col items-center justify-end h-full pb-2.5 group"
                     >
-                      <Icon size={25} weight="fill" />
-                      <span className="sr-only">{item.label}</span>
+                      <span className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[52px] h-[52px] rounded-full bg-brand hover:bg-brand-hover text-brand-fg shadow-[0_6px_18px_rgba(240,124,25,0.4)] flex items-center justify-center group-active:scale-95 transition-transform duration-100">
+                        <Icon size={24} weight="fill" />
+                      </span>
+                      <span
+                        className={`font-sans text-[10.5px] leading-none tracking-[0.01em] transition-colors duration-100 ${
+                          active
+                            ? "font-semibold text-brand"
+                            : "font-medium text-ink-muted"
+                        }`}
+                      >
+                        {item.label}
+                      </span>
                     </Link>
                   );
                 }
@@ -382,21 +406,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <Link
                     key={item.href}
                     href={item.href}
-                    aria-label={item.label}
                     aria-current={active ? "page" : undefined}
-                    className={`relative h-16 pb-1 flex items-center justify-center transition-colors active:scale-95 ${active ? "text-brand" : "text-ink-muted"
-                      }`}
+                    onClick={() =>
+                      setPendingNav({ from: pathname, href: item.href })
+                    }
+                    className={`relative flex flex-col items-center justify-end h-full pb-2.5 gap-1 active:scale-95 transition-all duration-100 ${
+                      active ? "text-brand" : "text-ink-muted"
+                    }`}
                   >
-                    <Icon size={22} weight={active ? "fill" : "regular"} />
-                    {active && (
-                      <motion.span
-                        layoutId="mobile-nav-indicator"
-                        aria-hidden="true"
-                        className="absolute bottom-2 left-1/2 -translate-x-1/2 w-6 h-[2.5px] rounded-full bg-brand"
-                        transition={{ type: "spring", bounce: 0.15, duration: 0.35 }}
-                      />
-                    )}
-                    <span className="sr-only">{item.label}</span>
+                    <Icon size={20} weight={active ? "fill" : "regular"} />
+                    <span
+                      className={`font-sans text-[10.5px] leading-none tracking-[0.01em] ${
+                        active ? "font-semibold" : "font-medium"
+                      }`}
+                    >
+                      {item.label}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className={`absolute bottom-1 left-1/2 -translate-x-1/2 w-5 h-[2px] rounded-full bg-brand transition-opacity duration-100 ${
+                        active ? "opacity-100" : "opacity-0"
+                      }`}
+                    />
                   </Link>
                 );
               })}

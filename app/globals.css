@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 :root {
+  color-scheme: light;
   /* OnceNepal Studio Proof-Sheet Palette */
   --bg-canvas: oklch(97.2% 0.006 215);
   --bg-band: oklch(94% 0.009 215);
@@ -15,14 +16,14 @@
   --border-subtle: oklch(84% 0.01 225);
   --border-strong: oklch(54% 0.018 240);
 
-  /* Marigold Signal Accent */
-  --accent: oklch(68% 0.172 50);
-  --accent-hover: oklch(61% 0.168 48);
-  --accent-soft: oklch(94.5% 0.038 56);
-  --accent-foreground: oklch(16% 0.032 250);
+  /* Marigold Signal Accent (explicit sRGB hex prevents browser oklch->red shifts) */
+  --accent: #f07c19;
+  --accent-hover: #d9690f;
+  --accent-soft: #fff2e6;
+  --accent-foreground: #121821;
 
-  --accent-terracotta: oklch(52% 0.15 48);
-  --accent-terracotta-soft: oklch(94.5% 0.038 56);
+  --accent-terracotta: #b85814;
+  --accent-terracotta-soft: #fff2e6;
 
   --status-success: #15803d;
   --status-success-bg: #dcfce7;
@@ -54,6 +55,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --bg-canvas: oklch(14% 0.018 245);
   --bg-band: oklch(18% 0.02 245);
   --bg-surface: oklch(17% 0.02 245);
@@ -67,13 +69,13 @@
   --border-subtle: oklch(30% 0.016 240);
   --border-strong: oklch(46% 0.016 235);
 
-  --accent: oklch(72% 0.175 50);
-  --accent-hover: oklch(77% 0.168 52);
-  --accent-soft: oklch(26% 0.055 52);
-  --accent-foreground: oklch(14% 0.024 250);
+  --accent: #ff8c2b;
+  --accent-hover: #ffa04d;
+  --accent-soft: #2e1d10;
+  --accent-foreground: #10151d;
 
-  --accent-terracotta: oklch(74% 0.155 52);
-  --accent-terracotta-soft: oklch(26% 0.055 52);
+  --accent-terracotta: #ff9d42;
+  --accent-terracotta-soft: #2e1d10;
 
   --status-success: #4ade80;
   --status-success-bg: #132f20;
