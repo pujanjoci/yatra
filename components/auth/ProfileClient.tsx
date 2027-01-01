@@ -450,32 +450,6 @@ function ProfileEditor({ user }: { user: SafeUser }) {
                 </div>
               )}
             </div>
-
-            {user.role === "vendor" && (
-              <Link
-                href="/vendor"
-                className="studio-sheet px-5 py-4 flex items-center justify-between gap-3 text-sm text-ink hover:text-brand transition-colors"
-              >
-                <span className="inline-flex items-center gap-2.5 font-medium">
-                  <Buildings size={18} className="text-terracotta" />
-                  <span>Open Vendor portal</span>
-                </span>
-                <ArrowRight size={15} className="text-ink-muted" />
-              </Link>
-            )}
-
-            {user.role === "admin" && (
-              <Link
-                href="/admin"
-                className="studio-sheet px-5 py-4 flex items-center justify-between gap-3 text-sm text-ink hover:text-brand transition-colors"
-              >
-                <span className="inline-flex items-center gap-2.5 font-medium">
-                  <ShieldCheck size={18} className="text-terracotta" />
-                  <span>Open Admin console</span>
-                </span>
-                <ArrowRight size={15} className="text-ink-muted" />
-              </Link>
-            )}
           </div>
         </div>
       </div>
